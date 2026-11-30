@@ -16,7 +16,7 @@
 </head>
 <body>
 <h1>Energy Ball – Privacy Policy</h1>
-<p class="updated">Last updated: November 29, 2026</p>
+<p class="updated">Last updated: November 30, 2026</p>
 
 <p>Energy Ball ("the game", "we", "us") is a mixed-reality ball game for Meta Quest made by an independent developer. This policy explains what information the game uses, why, and the choices you have. We collect only what the game needs to work.</p>
 
@@ -28,7 +28,8 @@
   <li><strong>Leaderboard.</strong> Ranked players appear on a public in-game leaderboard showing display name and MMR.</li>
   <li><strong>Voice chat (optional).</strong> If you turn voice chat on, your microphone audio is sent live to the other player in your match through Unity Vivox. Voice is not recorded or stored by us. You can mute or turn voice chat off at any time.</li>
   <li><strong>Head and hand movement during matches.</strong> Your headset and controller positions are sent live to your opponent so they can see your avatar move. This data is only used during the match and is not stored.</li>
-  <li><strong>Local network.</strong> For "Same Wi-Fi" matches, your device's local network address is shared with the other player so the two headsets can connect directly.</li>
+  <li><strong>Network addresses.</strong> To keep online matches responsive, the game tries to connect the two headsets directly instead of through a server. To do that, your public IP address and port (looked up through a public STUN server) and your local network address are shared with the player you are matched with. If a direct connection isn't possible, the match goes through Unity Relay and your address is not shared with them.</li>
+  <li><strong>Gameplay activity.</strong> While the game is open it reports to our server, using your Unity player ID and display name, which screen you are on (for example the main menu, a match against the AI, or a tutorial step), when matches start and end and their scores, the arena you use, the game version and headset model, and when you were last online. We keep a summary and your last 150 such events. We use this only to understand how the game is played and to fix problems; it is not shown to other players.</li>
   <li><strong>Room setup and settings.</strong> Your court placement, floor height, colours and game settings are saved only on your headset.</li>
 </ul>
 
@@ -43,15 +44,15 @@
 <p>The game relies on the following services, which handle data under their own privacy policies:</p>
 <ul>
   <li>Meta Platform and Meta Avatars – <a href="https://www.meta.com/legal/privacy-policy/">Meta Privacy Policy</a></li>
-  <li>Unity Gaming Services (Authentication, Multiplayer, Relay, Vivox voice, Leaderboards, Cloud Code) – <a href="https://unity.com/legal/privacy-policy">Unity Privacy Policy</a></li>
+  <li>Unity Gaming Services (Authentication, Multiplayer, Relay, Vivox voice, Leaderboards, Cloud Code, Cloud Save) – <a href="https://unity.com/legal/privacy-policy">Unity Privacy Policy</a></li>
 </ul>
 
 <h2>How long data is kept</h2>
-<p>Live match data (voice, movement, ball positions) is not stored. Your Unity player profile, MMR and leaderboard entry are kept while you play the game. You can ask us to delete them at any time (see below).</p>
+<p>Live match data (voice, movement, ball positions) is not stored. Your Unity player profile, MMR, leaderboard entry and gameplay activity summary are kept while you play the game. You can ask us to delete them at any time (see below).</p>
 
 <h2>Your choices and rights</h2>
 <ul>
-  <li>Play offline (vs AI or Training) to avoid sending any online data.</li>
+  <li>Play vs AI or Training to avoid sending match data to other players. Gameplay activity (above) is still reported while you are connected to the internet.</li>
   <li>Turn voice chat off or mute your microphone in the game.</li>
   <li>Avoid ranked play if you don't want to appear on the leaderboard.</li>
   <li>Request access to, or deletion of, your online data by contacting us. We will respond within 30 days.</li>
