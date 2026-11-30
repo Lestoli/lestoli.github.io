@@ -51,6 +51,9 @@
   .e-match_end { color: var(--orange); } .e-tutorial { color: #c9a7ff; }
   .won { color: var(--green); } .lost { color: var(--red); }
   .e-headset { color: #8fd3ff; }
+  .ver { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 99px; border: 1px solid; margin-left: 4px; }
+  .ver.new { color: var(--cyan); border-color: #1f5a6b; }
+  .ver.old { color: var(--orange); border-color: #6b4a1f; }
   .hmd { font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 2px 7px; border-radius: 99px; border: 1px solid; white-space: nowrap; }
   .hmd.on { color: var(--green); border-color: #1f6b44; background: #0d2a1c; }
   .hmd.off { color: var(--orange); border-color: #6b4a1f; background: #2a1d0d; }
@@ -74,7 +77,7 @@
 <body>
 <header>
   <div class="brand">IONIK<small>PLAYERS</small></div>
-  <div class="stat"><b id="nOnline">–</b> online · <b id="nTotal">–</b> players · <b id="nGames">–</b> games</div>
+  <div class="stat"><b id="nOnline">–</b> online · <b id="nTotal">–</b> players · <b id="nGames">–</b> games · <span id="nLatest"></span></div>
   <div class="spacer"></div>
   <input type="search" id="search" placeholder="Search name">
   <label class="auto"><input type="checkbox" id="auto" checked> Auto</label>
@@ -116,6 +119,10 @@ let idToken = null, tokenUntil = 0, players = [], serverNow = 0, fetchedAt = 0, 
 
 const EVENTS = { online: "Opened game", offline: "Left", screen: "Screen", match_start: "Match", match_end: "Result", quit: "Quit", tutorial: "Tutorial", headset: "Headset" };
 const HMD = { on: ["on", "Headset on"], off: ["off", "Headset off"], menu: ["menu", "Quest menu"] };
+const buildNum = (p) => parseInt(p.build, 10) || 0;
+const latestBuild = () => players.reduce((m, p) => Math.max(m, buildNum(p)), 0);
+const verText = (p) => (p.version ? "v" + esc(p.version) : "") + (p.build ? ` (build ${esc(p.build)})` : "");
+const verBadge = (p) => !buildNum(p) ? "" : buildNum(p) >= latestBuild() ? `<span class="ver new">Latest</span>` : `<span class="ver old">Old build</span>`;
 const hmdBadge = (p) => isOnline(p) && HMD[p.hmd] ? `<span class="hmd ${HMD[p.hmd][0]}">${HMD[p.hmd][1]}</span>` : "";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const now = () => serverNow + (Date.now() - fetchedAt);
@@ -200,7 +207,7 @@ function rowHtml(p) {
     <div class="top"><span class="dot ${on ? "on" : ""}"></span><span class="name">${esc(p.name || "Player")}</span>
       ${hmdBadge(p)}<span class="when">${on ? "online" : ago(now() - p.lastSeen)}</span></div>
     <div class="where">${on ? "" : "Last: "}${esc(p.where || "")}</div>
-    <div class="meta">${p.games} games (${p.wins}–${p.losses}) · ${esc(p.platform || "")}</div></div>`;
+    <div class="meta">${p.games} games (${p.wins}–${p.losses}) · ${verText(p)}${verBadge(p)} · ${esc(p.platform || "")}</div></div>`;
 }
 
 function renderList() {
@@ -211,6 +218,8 @@ function renderList() {
   $("nOnline").textContent = players.filter(isOnline).length;
   $("nTotal").textContent = players.length;
   $("nGames").textContent = players.reduce((n, p) => n + (p.games || 0), 0);
+  const lb = latestBuild();
+  $("nLatest").textContent = lb ? `${players.filter((p) => buildNum(p) >= lb).length} on build ${lb}` : "";
   $("list").innerHTML =
     `<h2>ONLINE NOW (${on.length})</h2>` + (on.length ? on.map(rowHtml).join("") : `<div class="empty">Nobody right now.</div>`) +
     `<h2>OFFLINE (${off.length})</h2>` + (off.length ? off.map(rowHtml).join("") : `<div class="empty">No one yet.</div>`);
@@ -235,7 +244,7 @@ function renderDetail() {
       <div class="card"><div class="v">${p.sessions || 0}</div><div class="k">Sessions</div></div>
       <div class="card"><div class="v" style="font-size:14px">${p.firstSeen ? when(p.firstSeen) : "–"}</div><div class="k">First played</div></div>
     </div>
-    <div class="meta">${esc(p.platform || "")} · v${esc(p.version || "")} · Arena: ${esc(p.arena || "")} · ID ${esc(p.id)}</div>
+    <div class="meta">${esc(p.platform || "")} · ${verText(p)}${verBadge(p)} · Arena: ${esc(p.arena || "")} · ID ${esc(p.id)}</div>
     <h2>HISTORY (NEWEST FIRST)</h2>
     <table>${hist || `<tr><td class="empty">Nothing yet.</td></tr>`}</table>`;
   $("main").classList.add("showing");
