@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ionik · Players</title>
+<style>
+  :root {
+    --bg: #060d14; --panel: #0b1824; --panel2: #0f2131; --line: #1d3a50; --text: #dff6ff; --sub: #7fa3b8;
+    --cyan: #6ff0ff; --orange: #ffb347; --green: #4be38a; --red: #ff6b5a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); background: #08131d; position: sticky; top: 0; z-index: 2; }
+  .brand { font-weight: 800; letter-spacing: .18em; color: var(--cyan); }
+  .brand small { color: var(--orange); letter-spacing: .12em; font-weight: 600; margin-left: 8px; }
+  .stat { font-variant-numeric: tabular-nums; color: var(--sub); }
+  .stat b { color: var(--text); }
+  .spacer { flex: 1; }
+  button, input { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--cyan); }
+  input[type=search] { width: 180px; }
+  label.auto { color: var(--sub); display: flex; gap: 6px; align-items: center; }
+  main { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; min-height: calc(100vh - 62px); }
+  #list { border-right: 1px solid var(--line); padding: 12px; overflow: auto; max-height: calc(100vh - 62px); }
+  #detail { padding: 18px 22px; overflow: auto; max-height: calc(100vh - 62px); }
+  h2 { font-size: 12px; letter-spacing: .14em; color: var(--sub); margin: 14px 4px 8px; font-weight: 700; }
+  .row { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+  .row:hover { border-color: #2c5a78; }
+  .row.sel { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan) inset; }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #55606a; flex: none; }
+  .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .name { font-weight: 700; }
+  .when { margin-left: auto; color: var(--sub); font-size: 12px; }
+  .where { color: var(--text); opacity: .9; margin-top: 3px; }
+  .meta { color: var(--sub); font-size: 12px; margin-top: 2px; }
+  .empty { color: var(--sub); padding: 6px 4px; }
+  .big { font-size: 22px; font-weight: 800; }
+  .cards { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 110px; }
+  .card .v { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .card .k { color: var(--sub); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 7px 8px; border-bottom: 1px solid #13283a; vertical-align: top; }
+  td.t { color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; width: 1%; }
+  td.e { white-space: nowrap; width: 1%; font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  .e-online, .e-match_start { color: var(--cyan); } .e-offline, .e-quit { color: var(--sub); }
+  .e-match_end { color: var(--orange); } .e-tutorial { color: #c9a7ff; }
+  .won { color: var(--green); } .lost { color: var(--red); }
+  #status { color: var(--sub); font-size: 12px; }
+  #setup { max-width: 560px; margin: 40px auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+  #setup p { color: var(--sub); }
+  #setup .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  #setup input { width: 100%; }
+  .back { display: none; }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; }
+    #list, #detail { max-height: none; border-right: 0; }
+    main.showing #list { display: none; }
+    main:not(.showing) #detail { display: none; }
+    .back { display: inline-block; margin-bottom: 10px; }
+    input[type=search] { width: 120px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">IONIK<small>PLAYERS</small></div>
+  <div class="stat"><b id="nOnline">–</b> online · <b id="nTotal">–</b> players · <b id="nGames">–</b> games</div>
+  <div class="spacer"></div>
+  <input type="search" id="search" placeholder="Search name">
+  <label class="auto"><input type="checkbox" id="auto" checked> Auto</label>
+  <button id="refresh">Refresh</button>
+  <div id="status"></div>
+</header>
+
+<div id="setup" hidden>
+  <div class="big">Admin key</div>
+  <p>Only a browser with the admin key can see your players. The first key ever used becomes the admin key.</p>
+  <p><b>First time:</b> press <i>Make this browser the admin</i>.<br>
+     <b>Already set up</b> (in Unity, or another browser): paste that key here. In Unity: <i>Ionik › Copy players admin key</i>.</p>
+  <input id="keyInput" placeholder="Paste admin key">
+  <div class="actions">
+    <button id="useKey">Use this key</button>
+    <button id="newKey">Make this browser the admin</button>
+  </div>
+  <p id="setupMsg"></p>
+</div>
+
+<main id="main" hidden>
+  <section id="list"></section>
+  <section id="detail"><div class="empty">Pick a player to see their history.</div></section>
+</main>
+
+<script>
+const PROJECT_ID = "2b37fe90-0f56-485d-8d6a-9447b8c4e736";
+const SCRIPT = "energyball-presence";
+const ONLINE_MS = 150000;   // seen in the last 2.5 min (games check in every minute)
+const AUTH = "https://player-auth.services.api.unity.com/v1/authentication";
+const RUN = `https://cloud-code.services.api.unity.com/v1/projects/${PROJECT_ID}/scripts/${SCRIPT}`;
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+};
+let idToken = null, tokenUntil = 0, players = [], serverNow = 0, fetchedAt = 0, selectedId = null, selected = null, busy = false;
+
+const EVENTS = { online: "Opened game", offline: "Left", screen: "Screen", match_start: "Match", match_end: "Result", quit: "Quit", tutorial: "Tutorial" };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const now = () => serverNow + (Date.now() - fetchedAt);
+const isOnline = (p) => p.online && now() - p.lastSeen < ONLINE_MS;
+function ago(ms) {
+  const s = Math.max(0, ms / 1000);
+  if (s < 90) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 172800) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} days ago`;
+}
+const when = (ms) => new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+// ---- Unity sign-in (anonymous, reused across visits)
+async function signIn() {
+  if (idToken && Date.now() < tokenUntil) return idToken;
+  const headers = { "Content-Type": "application/json", ProjectId: PROJECT_ID, UnityEnvironment: "production" };
+  let r, saved = store.get("ionikSession");
+  if (saved) {
+    r = await fetch(`${AUTH}/session-token`, { method: "POST", headers, body: JSON.stringify({ sessionToken: saved }) });
+    if (!r.ok) r = null;
+  }
+  if (!r) r = await fetch(`${AUTH}/anonymous`, { method: "POST", headers, body: "{}" });
+  if (!r.ok) throw new Error(`sign-in failed (${r.status})`);
+  const j = await r.json();
+  idToken = j.idToken;
+  tokenUntil = Date.now() + Math.max(60, (j.expiresIn || 3600) - 120) * 1000;
+  if (j.sessionToken) store.set("ionikSession", j.sessionToken);
+  return idToken;
+}
+
+async function call(data) {
+  const token = await signIn();
+  const r = await fetch(RUN, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ params: { data } }),
+  });
+  if (r.status === 404) throw new Error("the energyball-presence script isn't published yet");
+  if (!r.ok) throw new Error(`server said ${r.status}`);
+  return (await r.json()).output;
+}
+
+// ---- loading
+async function refresh() {
+  if (busy) return;
+  const key = store.get("ionikAdminKey");
+  if (!key) return showSetup();
+  busy = true;
+  $("status").textContent = "Loading…";
+  try {
+    const out = await call({ action: "list", adminKey: key });
+    if (!out || !out.ok) {
+      $("status").textContent = "";
+      if (out && /Not allowed/.test(out.message)) return showSetup("That key isn't the admin key.");
+      throw new Error(out ? out.message : "no reply");
+    }
+    players = out.players || [];
+    serverNow = out.now; fetchedAt = Date.now();
+    $("status").textContent = (out.claimed ? "This browser is now the admin. " : "") + "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("setup").hidden = true; $("main").hidden = false;
+    renderList();
+    if (selectedId) await loadPlayer(selectedId, false);
+  } catch (e) {
+    $("status").textContent = "Couldn't load: " + e.message;
+  } finally { busy = false; }
+}
+
+async function loadPlayer(id, scroll = true) {
+  selectedId = id;
+  renderList();
+  try {
+    const out = await call({ action: "player", playerId: id, adminKey: store.get("ionikAdminKey") });
+    if (out && out.ok) { selected = out.player; renderDetail(); if (scroll) $("detail").scrollTop = 0; }
+  } catch (e) { $("status").textContent = "Couldn't load player: " + e.message; }
+}
+
+// ---- drawing
+function rowHtml(p) {
+  const on = isOnline(p);
+  return `<div class="row ${p.id === selectedId ? "sel" : ""}" data-id="${esc(p.id)}">
+    <div class="top"><span class="dot ${on ? "on" : ""}"></span><span class="name">${esc(p.name || "Player")}</span>
+      <span class="when">${on ? "online" : ago(now() - p.lastSeen)}</span></div>
+    <div class="where">${on ? "" : "Last: "}${esc(p.where || "")}</div>
+    <div class="meta">${p.games} games (${p.wins}–${p.losses}) · ${esc(p.platform || "")}</div></div>`;
+}
+
+function renderList() {
+  const q = $("search").value.trim().toLowerCase();
+  const shown = players.filter((p) => !q || (p.name || "").toLowerCase().includes(q));
+  const on = shown.filter(isOnline).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  const off = shown.filter((p) => !isOnline(p)).sort((a, b) => b.lastSeen - a.lastSeen);
+  $("nOnline").textContent = players.filter(isOnline).length;
+  $("nTotal").textContent = players.length;
+  $("nGames").textContent = players.reduce((n, p) => n + (p.games || 0), 0);
+  $("list").innerHTML =
+    `<h2>ONLINE NOW (${on.length})</h2>` + (on.length ? on.map(rowHtml).join("") : `<div class="empty">Nobody right now.</div>`) +
+    `<h2>OFFLINE (${off.length})</h2>` + (off.length ? off.map(rowHtml).join("") : `<div class="empty">No one yet.</div>`);
+}
+
+function renderDetail() {
+  const p = selected;
+  if (!p) return;
+  const on = isOnline(p);
+  const hist = (p.history || []).slice().reverse().map((h) => {
+    let d = esc(h.d || "");
+    if (h.e === "match_end") d = d.replace(/\bwon\b/, '<span class="won">won</span>').replace(/\blost\b/, '<span class="lost">lost</span>');
+    return `<tr><td class="t">${when(h.t)}</td><td class="e e-${esc(h.e)}">${esc(EVENTS[h.e] || h.e)}</td><td>${d}</td></tr>`;
+  }).join("");
+  $("detail").innerHTML = `
+    <button class="back" id="back">‹ All players</button>
+    <div class="top"><span class="dot ${on ? "on" : ""}"></span><span class="big">${esc(p.name || "Player")}</span></div>
+    <div class="where" style="margin-top:6px">${on ? "Online now: " : `Offline, last seen ${ago(now() - p.lastSeen)}. Last: `}${esc(p.where || "")}</div>
+    <div class="cards">
+      <div class="card"><div class="v">${p.games || 0}</div><div class="k">Games</div></div>
+      <div class="card"><div class="v"><span class="won">${p.wins || 0}</span> – <span class="lost">${p.losses || 0}</span></div><div class="k">Won – lost</div></div>
+      <div class="card"><div class="v">${p.sessions || 0}</div><div class="k">Sessions</div></div>
+      <div class="card"><div class="v" style="font-size:14px">${p.firstSeen ? when(p.firstSeen) : "–"}</div><div class="k">First played</div></div>
+    </div>
+    <div class="meta">${esc(p.platform || "")} · v${esc(p.version || "")} · Arena: ${esc(p.arena || "")} · ID ${esc(p.id)}</div>
+    <h2>HISTORY (NEWEST FIRST)</h2>
+    <table>${hist || `<tr><td class="empty">Nothing yet.</td></tr>`}</table>`;
+  $("main").classList.add("showing");
+  const back = $("back");
+  if (back) back.onclick = () => $("main").classList.remove("showing");
+}
+
+// ---- admin key
+function showSetup(msg) {
+  $("main").hidden = true;
+  $("setup").hidden = false;
+  $("setupMsg").textContent = msg || "";
+}
+$("useKey").onclick = () => {
+  const k = $("keyInput").value.trim();
+  if (k.length < 24) { $("setupMsg").textContent = "That doesn't look like a key."; return; }
+  store.set("ionikAdminKey", k); refresh();
+};
+$("newKey").onclick = () => {
+  const b = new Uint8Array(24); crypto.getRandomValues(b);
+  store.set("ionikAdminKey", btoa(String.fromCharCode(...b)));
+  refresh();
+};
+
+$("list").addEventListener("click", (e) => { const r = e.target.closest(".row"); if (r) loadPlayer(r.dataset.id); });
+$("search").addEventListener("input", renderList);
+$("refresh").onclick = refresh;
+setInterval(() => { if ($("auto").checked && !document.hidden) refresh(); }, 20000);
+setInterval(() => { if (players.length) { renderList(); if (selected) { const s = $("detail").scrollTop; renderDetail(); $("detail").scrollTop = s; } } }, 15000);
+refresh();
+</script>
+</body>
+</html>
