@@ -102,6 +102,15 @@
     main { margin-left: max(250px, calc(50% - 340px)); }
     header { padding-left:250px; }
   }
+  .ways { margin:10px 0; }
+  .way { background:#fff6dc; border-radius:8px; padding:7px 10px; margin:6px 0; font-size:15px; }
+  .way b { color:#7a5524; font-family:sans-serif; font-size:13px; letter-spacing:.06em; margin-right:6px; }
+  .lorerow { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 4px; }
+  .lore1 { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:58px; background:#fff6dc; border-radius:10px; padding:8px 6px; }
+  .lore1 b { font:800 18px sans-serif; color:#3a1f0b; }
+  .lore1 small { font:12px sans-serif; color:#7a5524; }
+  .pig.big { width:30px; height:30px; }
+  table.echo td { font-size:12px; line-height:1.3; }
 </style>
 </head>
 <body>
@@ -138,7 +147,7 @@ const STIR_RULES = [
 const STIR_COLOURS = 4;
 // the levels (copy of Potion.LevelSteps / LevelStirLen / LevelMixHard and the level names in BrewCrew.Levels.cs)
 // steps: 1 stir, 2 mix, 3 runes, 4 heat, 5 scent (0, the pour, was dropped - its numbers are still drawn so codes stay the same)
-const LEVEL_STEPS = [[1,2,6],[2,6,7],[1,7,3],[3,6,4],[4,2,8],[8,1,5],[5,7,9],[9,3,10],[10,4,6,2],[8,9,5,1],[10,7,3,4],[8,9,5,6,2],[10,7,3,4,1],[9,10,8,6,2,5],[1,2,3,5,7,9,10]];
+const LEVEL_STEPS = [[1,2,6],[2,6,7],[1,7,3],[3,6,4],[4,2,8],[8,1,5],[5,7,9],[9,3,10],[11,4,6,2],[8,9,5,11],[10,7,3,4],[8,9,5,6,2],[10,7,3,4,11],[9,10,8,6,2,5],[1,3,5,7,9,10,11]];
 const LEVEL_STIR_LEN = [4,4,4,4,4,4,5,5,5,5,6,6,6,6,6];
 const LEVEL_MIX_HARD = [false,false,false,false,false,false,true,true,true,true,true,true,true,true,true];
 const LEVEL_NAMES = ["Swirl Syrup","Rainbow Brew","Dusty Draught","Bubble Broth","Rune Water","Pantry Punch","Fire Tea","Treasure Tonic","Sniffle Soup","Mirror Mead","Chiming Cordial","Dragon Stew","Wizard's Wish","Storm Draught","The Grand Elixir"];
@@ -218,6 +227,7 @@ const FACTS = [
   "Does the crystal ball glow blue?",
 ];
 const JOB_VERSIONS = [4,4,2,4,4,4,2,4,4,4];
+const VALUES = 8;
 const PIG_NAMES = ["red","yellow","blue","white"];
 const PIGMENTS = [[0.86,0.13,0.12],[0.98,0.84,0.12],[0.12,0.32,0.86],[0.98,0.98,0.96]];
 const WATER = [0.62,0.78,0.86];
@@ -338,6 +348,28 @@ function makePotion(code){
       p.treeLeaf.push([a, 1-a, c, 1-c]);
     }
   }
+  // counting spells and the lore
+  const br = [0,1,2,3];
+  for (let i=3;i>0;i--){ const k=R(i+1); [br[i],br[k]]=[br[k],br[i]]; }
+  p.ballRanks = br;
+  const cr = [1,2,3];
+  for (let i=2;i>0;i--){ const k=R(i+1); [cr[i],cr[k]]=[cr[k],cr[i]]; }
+  p.coatRanks = cr;
+  p.spell = [];
+  for (let j=0;j<10;j++){
+    const a = R(VALUES); let b = R(VALUES);
+    for (let t=0; t<40 && b===a; t++) b = R(VALUES);
+    p.spell.push([a, b, R(JOB_VERSIONS[j])]);
+  }
+  p.echoKind = []; p.echoArg = [];
+  for (let st=0; st<4; st++){
+    p.echoKind.push([]); p.echoArg.push([]);
+    for (let d=0; d<4; d++){
+      const kind = st===0 ? R(2) : R(4);
+      p.echoKind[st].push(kind);
+      p.echoArg[st].push(kind < 2 ? 1 + R(4) : R(st));
+    }
+  }
   p.order = LEVEL_STEPS[L].slice();
   for (let i=p.order.length-1;i>0;i--){ const j=R(i+1); [p.order[i],p.order[j]]=[p.order[j],p.order[i]]; }
   return p;
@@ -387,6 +419,30 @@ function rid(p, job){
     and: pick(['And where','And when','Then, if','And if']) };
 }
 const ROMAN = ['I','II','III','IV'];
+// Things the brewer can count (same order as Value() in the game).
+const VALUE_RIDDLES = [
+  ["every flame that dances on the candle stand", "each candle that still burns", "the tapers that are awake"],
+  ["every grinning bone on the stand", "each skull that keeps watch", "the heads that no longer think"],
+  ["the moon's age", "the nights the moon has grown", "the age of the moon"],
+  ["the rank of the seeing-glass's light", "the crystal ball's rank", "the rank the orb's glow holds"],
+  ["every letter of the apprentice's name", "the letters on the scroll", "the apprentice's name, letter by letter"],
+  ["the rank of the whiskered familiar's coat", "the cat's coat, by its rank", "the rank of the one with nine lives"],
+  ["the feathered familiars on the perch", "each owl that watches", "the owls that keep the night"],
+  ["the scars the potion already bears", "each mistake made so far", "the wounds the brew has suffered"],
+];
+const NUMW = ['no','one','two','three'];
+/// The spell: start at the first way, step along once for each of two counted things (and a few more), round again
+/// past the end - or for two ways, even or odd.
+function spell(p, job, what){
+  const [a,b,c] = p.spell[job-1], K = JOB_VERSIONS[job-1];
+  const R = pageRng(seedOf(p.code) * 131 + job * 7919);
+  const say = f => `<i>${VALUE_RIDDLES[f][R(VALUE_RIDDLES[f].length)]}</i>`;
+  const pick = a => a[R(a.length)];
+  if (K === 2) return `<div class="tree riddle"><div class="treehead">The spell</div><p>${pick(['Count','Reckon up','Tally'])} ${say(a)} and ${say(b)} together${c ? ', and one more besides' : ''}. ${pick(['An even count','If the tally is even, it','Even'])} ${pick(['keeps','means','calls for'])} the first ${what}; ${pick(['an odd count','odd','if odd, it'])} ${pick(['the second','calls for the second','means the second'])}.</p></div>`;
+  return `<div class="tree riddle"><div class="treehead">The spell</div><p>${pick(['Begin at','Start from','Stand at'])} ${what} I. ${pick(['Step along','Move on','Walk forward'])} once for ${say(a)}, and once for ${say(b)}${c ? `, then ${NUMW[c]} step${c>1?'s':''} more` : ''}. ${pick(['Past IV, carry on from I again.','After IV comes I once more.','Beyond IV, begin again at I.'])}</p></div>`;
+}
+const ways = (label, list) => list.map((t,i) => `<div class="way"><b>${label} ${ROMAN[i]}</b> ${t}</div>`).join('');
+
 const riddleBox = html => `<div class="tree riddle"><div class="treehead">The spell</div>${html}</div>`;
 const vbox = (v, inner) => `<div class="vbox"><div class="vtag">Version ${VLETTER[v]}</div>${inner}</div>`;
 const head = (id, n, title, what) => `<div class="chapter" id="${id}">Chapter ${n}</div><h1>${title}</h1><p>${what}</p>`;
@@ -394,7 +450,7 @@ const head = (id, n, title, what) => `<div class="chapter" id="${id}">Chapter ${
 function chapterStir(p, n){
   const arrows = p.arrows.map(cw => `<div class="arrow"><span>${cw?'&#8635;':'&#8634;'}</span><small>${cw?'clockwise':'anticlockwise'}</small></div>`).join('');
   return head('stir', n, 'Stirring Pattern', 'A wooden <b>spoon</b> leans in the cauldron. One full circle round the cauldron with it is one stir. Clockwise is as you look <b>down</b> into the pot.') +
-  `<div class="arrows">${arrows}</div>` + (r => riddleBox(`<p>Stir the arrows as they are drawn, first to last. ${r.where} ${r.a}, the stirs run from the last arrow back to the first &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, every turn must go against its arrow.</p>`))(rid(p, 1)) +
+  `<div class="arrows">${arrows}</div>` + `<div class="ways">${ways('Way',['the arrows as they are drawn, first to last.','back to front: the last arrow first.','every turn against its arrow.','back to front, and every turn against its arrow.'])}</div>` + spell(p, 1, 'way') +
   `<p class="muted">A light on the cauldron's rim turns green for each stir that's right. A wrong way round is a mistake and starts the pattern over.</p>`;
 }
 
@@ -405,9 +461,9 @@ function chapterMix(p, n){
     const cell = (x,y) => { const c=[0,0,0,0]; c[a]=x; c[b]=y; return `<td><div style="background:${mix(c)}"></div>${x} ${PIG_NAMES[a]}<br>${y} ${PIG_NAMES[b]}</td>`; };
     rows += `<tr>${cell(2,1)}${cell(1,1)}${cell(1,2)}</tr>`;
   }
-  const targets = p.recipes.map((r,v) => `<div class="vbox"><div class="vtag">${ROMAN[v]}</div><div class="target small" style="background:${mix(r)}"></div><div class="drops">${p.mixTotals[v]} drops</div></div>`).join('');
+  const targets = p.recipes.map((r,v) => `<div class="vbox"><div class="vtag">Colour ${ROMAN[v]}</div><div class="target small" style="background:${mix(r)}"></div><div class="drops">${p.mixTotals[v]} drops</div></div>`).join('');
   return head('mix', n, 'Colour Mixing', `A table with four bottles - ${[0,1,2,3].map(dot).join(', ')} - a <b>glass bowl</b>, a brass <b>bell</b> and a grey <b>stone</b>. Tipping a bottle over the bowl lets fall one drop.`) +
-  `<div class="vgrid">${targets}</div>` + (r => riddleBox(`<p>The first colour is the one to brew. ${r.where} ${r.a}, brew the next one along instead &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, count two further on.</p>`))(rid(p, 2)) +
+  `<div class="vgrid">${targets}</div>` + spell(p, 2, 'colour') +
   `<div class="rule">Make the colour with exactly that many drops, then <b>ring the bell</b>. The stone tips the bowl out to start again.</div>
   <details><summary>Mixing chart</summary><table class="chart">${rows}</table>
   <p class="muted">White makes any colour paler. More of one bottle pulls the colour towards it.</p></details>`;
@@ -427,15 +483,15 @@ function chapterRunes(p, n){
   const rows = RUNE_COLUMNS.map((col,ci) => `<div class="runerow"><span class="runenum">${ci+1}</span>${col.map(r => `<span class="rune">${runeSvg(r, 40)}</span>`).join('')}</div>`).join('');
   return head('runes', n, 'Rune Stones', 'Four stone tablets stand on a slanted stone lectern, each with a glowing rune. Tapping a tablet presses it.') +
   `<div class="rule">Exactly <b>one</b> incantation below has all four of the tablets' runes.</div><div class="runes">${rows}</div>` +
-  (r => riddleBox(`<p>Press the four runes in the order the incantation gives them. ${r.where} ${r.a}, the incantation must be spoken backwards &mdash; ${r.unless} ${r.c}.</p>`))(rid(p, 3)) +
+  `<div class="ways">${ways('Way',['in the order the incantation gives them.','backwards: the incantation spoken from its end.'])}</div>` + spell(p, 3, 'way') +
   `<p class="muted">A tablet turns green when it's right. A wrong one is a mistake, and the incantation starts over.</p>`;
 }
 
 function chapterHeat(p, n){
   const temps = t => `<div class="temps">${t.map(x => `<div class="temp">${x}°</div>`).join('<div class="then">then</div>')}</div>`;
   return head('heat', n, 'Heat Keeper', 'A little kettle sits on an iron brazier with a thermometer over it, <b>bellows</b> on one side and an <b>ice bucket</b> on the other. The bellows feed the fire; the ice cools it. Left alone, the fire dies down.') +
-  p.heats.map((t,v) => `<div class="vbox"><div class="vtag">${ROMAN[v]}</div>${temps(t)}</div>`).join('') +
-  (r => riddleBox(`<p>Keep the heats of the first line. ${r.where} ${r.a}, keep the line below it instead &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, go two lines further down.</p>`))(rid(p, 4)) +
+  p.heats.map((t,v) => `<div class="vbox"><div class="vtag">Line ${ROMAN[v]}</div>${temps(t)}</div>`).join('') +
+  spell(p, 4, 'line') +
   `<div class="rule">Hold each temperature (within <b>4 degrees</b>) for <b>3 seconds</b>, in order. A light under the thermometer turns green for each. Over <b>105°</b> it boils over - a mistake.</div>`;
 }
 
@@ -444,7 +500,7 @@ function chapterScent(p, n){
   const rows = SCENT_SHAPES.map((sh,r) => `<tr><th>${sh}</th>${SCENT_CHART[r].map(nm=>`<td>${nm}</td>`).join('')}</tr>`).join('');
   return head('scent', n, 'Scent Test', 'Four labelled jars stand in front of a smoking brass <b>censer</b>. Waving a hand over the censer sends up a cloud of little bits - <b>petals, sparks, bubbles or rings</b>, all one colour.') +
   `<table class="scent">${headRow}${rows}</table>` +
-  (r => riddleBox(`<p>The shape and the colour of the scent meet at its ingredient. ${r.where} ${r.a}, the true ingredient hides one square to the right &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, it hides one square lower. (Off the edge of the chart? Come back round the other side.)</p>`))(rid(p, 5)) +
+  `<div class="ways">${ways('Way',['the square where the shape and the colour meet.','one square to the right of it.','one square below it.','one square right and one below.'])}<p class="muted">Off the edge of the chart? Come back round the other side.</p></div>` + spell(p, 5, 'way') +
   `<div class="rule">Tap the jar with that name. Then it happens again with a new scent - <b>twice</b> in all.</div>`;
 }
 
@@ -454,13 +510,13 @@ function chapterGrind(p, n){
   const sw = p.grindColours.map((c,i) => `<div class="sw"><div style="background:${hex(GRIND_PALETTE[c])}"></div>${i+1}. ${GRIND_NAMES[c]}</div>`).join('');
   return head('grind', n, 'Grinding', 'A stone mortar with a pestle on a stone column, and a little brass bell. Grinding the herbs changes the powder\'s colour, in this order:') +
   `<div class="swatches five">${sw}</div>` +
-  (r => riddleBox(`<p>The powder is ready at the second colour. ${r.where} ${r.a}, it wants one colour more &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, it wants two colours more.</p>`))(rid(p, 6)) +
+  `<div class="ways">${ways('Way',[2,3,4,5].map(k => `stop at colour ${k}.`))}</div>` + spell(p, 6, 'way') +
   `<div class="rule">At the right colour, <b>ring the bell</b>. Grinding past the last colour turns it to dust - a mistake.</div>`;
 }
 
 const SHELF_RULES_B = [
   "If there are exactly two yellow jars, take the yellow jar furthest LEFT.",
-  "If the middle jar has a moon and there's a cat in the hut, take the LAST jar.",
+  "If the middle jar has a moon and an owl sits on the perch, take the LAST jar.",
   "If no jar has a trident, take the MIDDLE jar.",
   "If the first jar is green, take the LAST jar.",
   "If more than one jar has a star, take the star jar furthest RIGHT.",
@@ -471,7 +527,7 @@ function chapterShelf(p, n){
   const list = rules => `<ol class="rules">${rules.map(r => `<li>${r.replace(/(RIGHT|LEFT|FIRST|MIDDLE|SECOND|FOURTH|LAST)/g,'<b>$1</b>')}</li>`).join('')}</ol>`;
   return head('shelf', n, 'Shelf Pick', 'Five jars in a row on a little table, each a colour (red, green, blue or yellow) with a symbol on it, and a copper pot.') +
   `<div class="legend">${legend}</div><p>Left to right means as the brewer sees them. Go down the list - the <b>first</b> rule that's true says which jar goes in the copper pot.</p>` +
-  (r => riddleBox(`<p>Follow the first list. ${r.where} ${r.a}, follow the second list instead &mdash; ${r.unless} ${r.c}.</p>`))(rid(p, 7)) +
+  spell(p, 7, 'list') +
   `<div class="vbox"><div class="vtag">The first list</div>${list(SHELF_RULES)}</div><div class="vbox"><div class="vtag">The second list</div>${list(SHELF_RULES_B)}</div>` +
   `<p class="muted">The wrong jar is a mistake (it goes back).</p>`;
 }
@@ -482,7 +538,7 @@ function chapterLock(p, n){
   return head('lock', n, 'Lock Box', 'A wooden chest with a <b>gem</b> on its lid, <b>three dials</b> on the front and a little brass bell. Tapping a dial turns it to the next symbol.') +
   `<table class="scent"><tr><th>Gem</th><th>left dial</th><th>middle</th><th>right dial</th></tr>${rows}</table>` +
   `<p class="muted">The dials turn in this order, then back to the start:</p><div class="legend dialorder">${order}</div>` +
-  (r => riddleBox(`<p>Set the dials as the gem's row is written. ${r.where} ${r.a}, the row must be read backwards, right to left &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, every symbol must be turned one step further round its dial.</p>`))(rid(p, 8)) +
+  `<div class="ways">${ways('Way',['the gem\'s row as written.','the row backwards, right to left.','every symbol one step further round its dial.','backwards, and every symbol one step further.'])}</div>` + spell(p, 8, 'way') +
   `<div class="rule">Then <b>ring the bell</b> to try the lock. Wrong: a mistake.</div>`;
 }
 
@@ -503,17 +559,52 @@ function mazeSvg(p){
 function chapterMaze(p, n){
   return head('maze', n, 'Mirror Maze', 'A mirror on a stand, with a glowing <b>firefly</b> and a <b>star</b> in it, and four arrow stones underneath. Each tap moves the firefly one square. The walls are invisible in the mirror:') +
   mazeSvg(p) + `<p class="muted">The green dot is the firefly, the gold star is where it must get to. Up is up the mirror.</p>` +
-  (r => riddleBox(`<p>The arrow stones move the firefly the way they point. ${r.where} ${r.a}, the mirror swaps left for right &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, it swaps up for down.</p>`))(rid(p, 9)) +
+  `<div class="ways">${ways('Way',['the arrows move it the way they point.','the mirror swaps left for right.','the mirror swaps up for down.','the mirror swaps both.'])}</div>` + spell(p, 9, 'way') +
   `<div class="rule">Bumping into a wall is a mistake (the firefly stays put).</div>`;
 }
 
 function chapterChime(p, n){
   const headRow = `<tr><th></th>${CHIME_NAMES.map((c,i)=>`<th>${c}<br>flashes</th>`).join('')}</tr>`;
-  const rows = p.chime.map((row,r) => `<tr><th>${ROMAN[r]}</th>${row.map(k=>`<td><span class="pig" style="background:${CHIME_HEX[k]}"></span> ${CHIME_NAMES[k]}</td>`).join('')}</tr>`).join('');
+  const rows = p.chime.map((row,r) => `<tr><th>Row ${ROMAN[r]}</th>${row.map(k=>`<td><span class="pig" style="background:${CHIME_HEX[k]}"></span> ${CHIME_NAMES[k]}</td>`).join('')}</tr>`).join('');
   return head('chime', n, 'Crystal Chime', 'A glass orb on a slim column, with four crystals floating over it - red, blue, green and yellow. They flash a tune of four notes; tapping the orb plays it again.') +
   `<table class="scent">${headRow}${rows}</table>` +
-  (r => riddleBox(`<p>Read from the first row. ${r.where} ${r.a}, read from the row below &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, go two rows further down.</p>`))(rid(p, 10)) +
+  spell(p, 10, 'row') +
   `<div class="rule">For each crystal that flashes, in order, tap the crystal the table gives. A wrong one is a mistake, and the tune starts again.</div>`;
+}
+
+function chapterEcho(p, n){
+  const say = (st, d) => {
+    const k = p.echoKind[st][d], a = p.echoArg[st][d];
+    return k === 0 ? `the stone in place <b>${a}</b>` : k === 1 ? `the stone marked <b>${a}</b>` : k === 2 ? `the same <b>place</b> as in round ${a+1}` : `the same <b>number</b> as in round ${a+1}`;
+  };
+  const rows = [0,1,2,3].map(st => `<tr><th>Round ${st+1}</th>${[0,1,2,3].map(d => `<td>${say(st,d)}</td>`).join('')}</tr>`).join('');
+  return head('echo', n, 'Echo Stones', 'Four moonstones in a row on a little table, each marked with a number, and a number floating in a ring of light above them. There are four rounds.') +
+  `<table class="scent echo"><tr><th></th>${[1,2,3,4].map(d => `<th>shows ${d}</th>`).join('')}</tr>${rows}</table>` +
+  `<div class="rule">Each round, press the stone the table gives for that round and the number shown. Places count from the left, as the brewer sees them. A wrong stone is a mistake, and the stones forget everything - back to round 1, with new numbers.</div>`;
+}
+
+function moonSvg(age){
+  const r = 18, shade = '#1b1430', lit = '#f3e6c4';
+  const body = age === 0 ? `<circle cx="22" cy="22" r="${r}" fill="${shade}" stroke="#8a7fb0" stroke-width="2"/>`
+    : age === 3 ? `<circle cx="22" cy="22" r="${r}" fill="${lit}" stroke="#c9963c" stroke-width="2"/>`
+    : age === 2 ? `<circle cx="22" cy="22" r="${r}" fill="${lit}" stroke="#c9963c" stroke-width="2"/><rect x="${22-r}" y="${22-r}" width="${r}" height="${2*r}" fill="${shade}"/>`
+    : `<circle cx="22" cy="22" r="${r}" fill="${lit}" stroke="#c9963c" stroke-width="2"/><circle cx="${22-r*0.32}" cy="22" r="${r*1.02}" fill="${shade}"/>`;
+  return `<svg width="44" height="44" viewBox="0 0 44 44">${body}</svg>`;
+}
+const BALL_HEX = ['#4d8cff','#4dff73','#b35cff','#ff4040'];
+const BALL_NAMES = ['blue','green','purple','red'];
+const COAT_NAMES = ['','black','white','ginger'];
+function chapterLore(p){
+  const moons = [0,1,2,3].map(a => `<div class="lore1">${moonSvg(a)}<b>${a}</b><small>${['dark','a sliver','half','full'][a]}</small></div>`).join('');
+  const balls = p.ballRanks.map((c,i) => `<div class="lore1"><span class="pig big" style="background:${BALL_HEX[c]}"></span><b>${i+1}</b><small>${BALL_NAMES[c]}</small></div>`).join('');
+  const coats = `<div class="lore1"><span class="pig big" style="background:#0000;border:2px dashed #7a5524"></span><b>0</b><small>no cat</small></div>` +
+    p.coatRanks.map((c,i) => `<div class="lore1"><span class="pig big" style="background:${['','#151418','#efeae0','#e07a28'][c]}"></span><b>${i+1}</b><small>${COAT_NAMES[c]}</small></div>`).join('');
+  return `<div class="page"><div class="chapter" id="lore">Lore of the hut</div><h1>What the Spells Count</h1>
+  <p>The spells count things in the hut. Only the brewer can see them - but some must be read through this lore.</p>
+  <h2>The moon's age</h2><div class="lorerow">${moons}</div>
+  <h2>The ranks of the seeing-glass</h2><p class="muted">By the colour the crystal ball glows. (These ranks change with every potion.)</p><div class="lorerow">${balls}</div>
+  <h2>The ranks of a cat's coat</h2><div class="lorerow">${coats}</div>
+  <h2>The potion's scars</h2><p>Each mistake leaves a scar. A spell that counts scars changes after every mistake - and that job must begin again.</p></div>`;
 }
 
 const BUBBLES = `<div class="page"><div class="chapter" id="bubbles">Any time</div><h1>Escaping Bubbles</h1>
@@ -521,7 +612,7 @@ const BUBBLES = `<div class="page"><div class="chapter" id="bubbles">Any time</d
 
 const CHAPTERS = [
   ['mix','Colour Mixing',chapterMix], ['chime','Crystal Chime',chapterChime], ['grind','Grinding',chapterGrind],
-  ['heat','Heat Keeper',chapterHeat], ['lock','Lock Box',chapterLock], ['maze','Mirror Maze',chapterMaze],
+  ['echo','Echo Stones',chapterEcho], ['heat','Heat Keeper',chapterHeat], ['lock','Lock Box',chapterLock], ['maze','Mirror Maze',chapterMaze],
   ['runes','Rune Stones',chapterRunes], ['scent','Scent Test',chapterScent], ['shelf','Shelf Pick',chapterShelf],
   ['stir','Stirring Pattern',chapterStir],
 ];
@@ -562,7 +653,7 @@ function openCode(code){
   // the whole book, every time, in the same order: the reader has to work out which chapter the brewer is at
   $('nav').innerHTML = `<div class="navhead">Chapters</div>` +
     CHAPTERS.map(([id,title]) => `<a href="#${id}" data-id="${id}">${title}</a>`).join('') +
-    `<a href="#bubbles" data-id="bubbles" class="small">Escaping Bubbles</a><a href="#top" data-id="top" class="small">Back to the top</a>`;
+    `<a href="#lore" data-id="lore" class="small">Lore of the hut</a><a href="#bubbles" data-id="bubbles" class="small">Escaping Bubbles</a><a href="#top" data-id="top" class="small">Back to the top</a>`;
   $('nav').querySelectorAll('a').forEach(a => a.onclick = e => {
     e.preventDefault();
     const id = a.dataset.id;
@@ -573,9 +664,10 @@ function openCode(code){
   $('main').innerHTML =
     `<div class="level">Level ${p.level} &middot; ${LEVEL_NAMES[p.level-1]}</div>
      <div class="page intro"><div class="chapter">Read this first</div><h1>The Spellbook</h1>
-     <p>Every job has its own station round the brewer, with a badge floating over it - and on each badge, a riddle. Only the brewer can read the badges: work out from their riddle which chapter a station is. They can do the jobs in any order. Every chapter has a spell written in riddles about the hut. Puzzle out what each riddle means, then find out from the brewer - only they can see the hut.</p>
+     <p>Every job has its own station round the brewer, with a badge floating over it - and on each badge, a riddle. Only the brewer can read the badges: work out from their riddle which chapter a station is. They can do the jobs in any order. </p>
+     <p>Each chapter has <b>ways</b> to do its job, and a <b>spell</b> that counts things in the hut to say which way. The lore of the hut, just below, says how to count them.</p>
      <p class="muted">Three mistakes and the potion explodes.</p></div>` +
-    BUBBLES + CHAPTERS.map(([id,title,f],i) => `<div class="page">${f(p, i+1)}</div>`).join('');
+    chapterLore(p) + BUBBLES + CHAPTERS.map(([id,title,f],i) => `<div class="page">${f(p, i+1)}</div>`).join('');
   window.scrollTo(0,0);
 }
 
