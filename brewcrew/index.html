@@ -309,10 +309,10 @@ function chapterMix(p, n){
   }
   return `<div class="chapter" id="mix">Chapter ${n}</div>
   <h1>Colour Mixing</h1>
-  <p>The brewer picks up a bottle and tips it over the cauldron - <b>one drop</b> each time they tip it: ${[0,1,2,3].map(dot).join(', ')}.</p>
+  <p>The brewer picks up a bottle and tips it over the <b>glass mixing bowl</b> on the table - <b>one drop</b> each time they tip it: ${[0,1,2,3].map(dot).join(', ')}.</p>
   <div class="target" style="background:${mix(p.recipe)}"></div>
   <div class="drops">Exactly ${p.mixTotal} drops</div>
-  <div class="rule">Work out the recipe and tell them which drops to add, then they <b>ring the bell</b>. If it goes wrong, they tap the <b>grey stone</b> to tip it all out and start again.</div>
+  <div class="rule">Work out the recipe and tell them which drops to add, then they <b>ring the table's bell</b>. If it goes wrong, they tap the <b>grey stone</b> to tip the bowl out and start again.</div>
   <details open><summary>Mixing chart</summary>
   <table class="chart">${rows}</table>
   <p class="muted">White makes any colour paler. More of one bottle pulls the colour towards it.</p></details>`;
@@ -332,7 +332,7 @@ function chapterRunes(p, n){
   const rows = RUNE_COLUMNS.map((col,ci) => `<div class="runerow"><span class="runenum">${ci+1}</span>${col.map(r => `<span class="rune">${runeSvg(r, 40)}</span>`).join('')}</div>`).join('');
   return `<div class="chapter" id="runes">Chapter ${n}</div>
   <h1>Rune Stones</h1>
-  <p>Four stone tablets float round the cauldron, each with a glowing rune. Get the brewer to describe all four.</p>
+  <p>Four stone tablets stand in a row on a stone lectern, each with a glowing rune. Get the brewer to describe all four.</p>
   <div class="rule">Exactly <b>one</b> incantation below has all four of their runes. They must tap the runes in the order they come in that incantation, <b>left to right</b>.</div>
   <div class="runes">${rows}</div>
   <p class="muted">A tablet turns green when it's right. A wrong one is a mistake, and they start the incantation over.</p>`;
@@ -341,10 +341,10 @@ function chapterRunes(p, n){
 function chapterHeat(p, n){
   return `<div class="chapter" id="heat">Chapter ${n}</div>
   <h1>Heat Keeper</h1>
-  <p>A thermometer floats over the cauldron. The brewer taps the <b>bellows</b> to heat the fire and the <b>ice bucket</b> to cool it. The fire slowly dies down on its own.</p>
+  <p>A little kettle sits on an iron brazier with a thermometer over it. The brewer taps the <b>bellows</b> to heat the fire and the <b>ice bucket</b> to cool it. The fire slowly dies down on its own.</p>
   <div class="temps">${p.heat.map(t => `<div class="temp">${t}°</div>`).join('<div class="then">then</div>')}</div>
   <div class="rule">${HEAT_RULES[p.heatRule].replace(/(hotter|reverse|cooler|NOT)/g,'<b>$1</b>')}</div>
-  <p>Hold each temperature (within <b>4 degrees</b>) for <b>3 seconds</b> - the cauldron's rim lights up for each one. Over <b>105°</b> and it boils over (a mistake).</p>
+  <p>Hold each temperature (within <b>4 degrees</b>) for <b>3 seconds</b> - a light under the thermometer turns green for each one. Over <b>105°</b> and it boils over (a mistake).</p>
   <p class="muted">Ask the brewer to keep reading the number out loud, and call "hotter!", "cooler!", "hold it!"</p>`;
 }
 
@@ -353,7 +353,7 @@ function chapterScent(p, n){
   const rows = SCENT_SHAPES.map((sh,r) => `<tr><th>${sh}</th>${SCENT_CHART[r].map(nm=>`<td>${nm}</td>`).join('')}</tr>`).join('');
   return `<div class="chapter" id="scent">Chapter ${n}</div>
   <h1>Scent Test</h1>
-  <p>The brewer waves a hand over the cauldron and a cloud of scent rises. Ask: <span class="ask">what shape are the bits</span> (petals, sparks, bubbles or rings) and <span class="ask">what colour</span>?</p>
+  <p>The brewer waves a hand over the brass <b>censer</b> behind the jars and a cloud of scent rises. Ask: <span class="ask">what shape are the bits</span> (petals, sparks, bubbles or rings) and <span class="ask">what colour</span>?</p>
   <table class="scent">${head}${rows}</table>
   <div class="rule">${SCENT_RULES[p.scentRule].replace(/(RIGHT|DOWN)/g,'<b>$1</b>')}</div>
   <p>Four jars stand on the table, each with a name. They tap the jar with the ingredient you found. <b>Twice</b> - the scent changes after the first one.</p>`;
@@ -368,7 +368,7 @@ function chapterGrind(p, n){
   <p>The brewer grinds herbs in a stone mortar with the pestle. As they grind, the powder changes colour, in this order:</p>
   <div class="swatches five">${sw}</div>
   <div class="rule">Stop at colour <b>${p.grindTarget+1}</b> (${GRIND_NAMES[p.grindColours[p.grindTarget]]}, outlined). ${GRIND_RULES[p.grindRule].replace(/(EARLIER)/,'<b>$1</b>')}</div>
-  <p>When it's the right colour they <b>ring the bell</b>. Grinding past the last colour turns it to dust (a mistake).</p>
+  <p>When it's the right colour they <b>ring the little bell</b> next to the mortar. Grinding past the last colour turns it to dust (a mistake).</p>
   <p class="muted">Ask: <span class="ask">"What colour is the powder now?"</span> - every time it changes.</p>`;
 }
 
@@ -378,7 +378,7 @@ function chapterShelf(p, n){
   <h1>Shelf Pick</h1>
   <p>Five jars stand in a row on the table, each filled with a colour (red, green, blue or yellow) and marked with a symbol:</p>
   <div class="legend">${legend}</div>
-  <p>Get the brewer to describe all five, <b>left to right as they see them</b>. Then go down these rules - the <b>first one that's true</b> says which jar to pick up and drop into the cauldron:</p>
+  <p>Get the brewer to describe all five, <b>left to right as they see them</b>. Then go down these rules - the <b>first one that's true</b> says which jar to pick up and drop into the <b>copper pot</b>:</p>
   <ol class="rules">${SHELF_RULES.map(r => `<li>${r.replace(/(RIGHT|LEFT|FIRST|MIDDLE|SECOND|FOURTH)/g,'<b>$1</b>')}</li>`).join('')}</ol>
   <p class="muted">The wrong jar is a mistake (it goes back on the shelf).</p>`;
 }
@@ -390,7 +390,7 @@ function chapterLock(p, n){
   <p>A wooden chest with a <b>gem</b> on its lid and <b>three dials</b> on the front. Tapping a dial turns it to the next symbol. Ask: <span class="ask">"What colour is the gem?"</span></p>
   <table class="scent">${'<tr><th>Gem</th><th>left dial</th><th>middle</th><th>right dial</th></tr>'}${rows}</table>
   <div class="rule">${LOCK_RULES[p.lockRule].replace(/(REVERSE)/,'<b>$1</b>')}</div>
-  <p>Once the dials are set, they <b>ring the bell</b> to try the lock. Wrong combination: a mistake.</p>`;
+  <p>Once the dials are set, they <b>ring the little bell</b> beside the chest to try the lock. Wrong combination: a mistake.</p>`;
 }
 
 function mazeSvg(p){
@@ -420,7 +420,7 @@ function chapterChime(p, n){
   const rows = p.chime.map((row,r) => `<tr><th>${r===0?'none':r}</th>${row.map(k=>`<td><span class="pig" style="background:${CHIME_HEX[k]}"></span> ${CHIME_NAMES[k]}</td>`).join('')}</tr>`).join('');
   return `<div class="chapter" id="chime">Chapter ${n}</div>
   <h1>Crystal Chime</h1>
-  <p>Four crystals float round the cauldron - red, blue, green and yellow. They flash a tune of four notes (tapping the glass orb plays it again).</p>
+  <p>Four crystals float over a stone column - red, blue, green and yellow. They flash a tune of four notes (tapping the glass orb plays it again).</p>
   <p>Ask how many <b>candles are lit</b>, then use that row: for each crystal that flashes, the brewer taps the crystal shown, in the same order.</p>
   <table class="scent">${head}${rows}</table>
   <p class="muted">A wrong crystal is a mistake, and the tune plays again from the start.</p>`;
@@ -467,7 +467,7 @@ function openCode(code){
   $('main').innerHTML =
     `<div class="level">Level ${p.level} &middot; ${LEVEL_NAMES[p.level-1]}</div>
      <div class="page intro"><div class="chapter">Read this first</div><h1>The Spellbook</h1>
-     <p>Everything set out around the brewer's cauldron is a job. They can do the jobs in <b>any order</b> - as they start one, they describe what they see, and you find the chapter that matches (they're in alphabetical order) and talk them through it.</p>
+     <p>Each job has its own station round the brewer, with a badge floating over it: <b>TO DO</b>, or a green tick once it's done. Everything set out is a job. They can do the jobs in <b>any order</b> - as they start one, they describe what they see, and you find the chapter that matches (they're in alphabetical order) and talk them through it.</p>
      <p class="muted">Three mistakes and the potion explodes. Ask about the candles (red, green, blue) and the apprentice's name on the scroll whenever a rule needs them.</p></div>` +
     BUBBLES + book.map((f,i) => `<div class="page">${f(p, i+1)}</div>`).join('');
   window.scrollTo(0,0);
