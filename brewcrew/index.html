@@ -94,11 +94,11 @@ const STIR_RULES = [
 ];
 const STIR_COLOURS = 4;
 // the levels (copy of Potion.LevelSteps / LevelStirLen / LevelMixHard and the level names in BrewCrew.Levels.cs)
-// steps: 0 pour, 1 stir, 2 mix, 3 runes, 4 heat, 5 scent
-const LEVEL_STEPS = [[0],[1],[2],[0,1],[3,2],[4,1],[5,0,3],[4,2,1],[5,3,0,4],[0,1,2,3,4,5]];
-const LEVEL_STIR_LEN = [4,4,4,4,4,5,5,5,5,6];
-const LEVEL_MIX_HARD = [false,false,false,false,false,false,false,true,true,true];
-const LEVEL_NAMES = ["Sparkle Tonic","Swirl Syrup","Rainbow Brew","Bubble Broth","Rune Water","Fire Tea","Sniffle Soup","Dragon Stew","Wizard's Wish","The Grand Elixir"];
+// steps: 1 stir, 2 mix, 3 runes, 4 heat, 5 scent (0, the pour, was dropped - its numbers are still drawn so codes stay the same)
+const LEVEL_STEPS = [[1],[2],[1,2],[3,2],[4,1],[5,3],[4,2,1],[5,3,4],[5,3,2,1],[1,2,3,4,5]];
+const LEVEL_STIR_LEN = [4,4,4,4,5,5,5,5,6,6];
+const LEVEL_MIX_HARD = [false,false,false,false,false,false,true,true,true,true];
+const LEVEL_NAMES = ["Swirl Syrup","Rainbow Brew","Bubble Broth","Rune Water","Fire Tea","Sniffle Soup","Dragon Stew","Wizard's Wish","Storm Draught","The Grand Elixir"];
 const HEAT_RULES = [
   "If the green candle is lit, every target is 10 degrees hotter.",
   "If the apprentice's name has the letter E in it, do the targets in reverse order.",
@@ -226,7 +226,7 @@ function chapterStir(p, n){
   const arrows = p.arrows.map(cw => `<div class="arrow"><span>${cw?'&#8635;':'&#8634;'}</span><small>${cw?'clockwise':'anticlockwise'}</small></div>`).join('');
   return `<div class="chapter" id="stir">Step ${n} of ${p.order.length}</div>
   <h1>Stirring Pattern</h1>
-  <p>The brewer stirs with their hand: one full circle round the cauldron is one arrow. Clockwise is as you look <b>down</b> into the cauldron.</p>
+  <p>The brewer picks up the <b>spoon</b> and stirs: one full circle round the cauldron is one arrow. Clockwise is as you look <b>down</b> into the cauldron.</p>
   <div class="arrows">${arrows}</div>
   <div class="rule">${STIR_RULES[p.stirRule].replace(/(OTHER|backwards|skip|swap|NOT)/g,'<b>$1</b>')}</div>
   <p class="muted">The rule may change the arrows - work out the real order first, then call them out one at a time. A green light appears on the cauldron's rim for each one they get right. A wrong way round is a mistake and starts the pattern over.</p>
@@ -242,7 +242,7 @@ function chapterMix(p, n){
   }
   return `<div class="chapter" id="mix">Step ${n} of ${p.order.length}</div>
   <h1>Colour Mixing</h1>
-  <p>The brewer taps bottles to drip pigment into the cauldron: ${[0,1,2,3].map(dot).join(', ')}.</p>
+  <p>The brewer picks up a bottle and tips it over the cauldron - <b>one drop</b> each time they tip it: ${[0,1,2,3].map(dot).join(', ')}.</p>
   <div class="target" style="background:${mix(p.recipe)}"></div>
   <div class="drops">Exactly ${p.mixTotal} drops</div>
   <div class="rule">Work out the recipe and tell them which drops to add, then they <b>ring the bell</b>. If it goes wrong, they tap the <b>grey stone</b> to tip it all out and start again.</div>
@@ -333,7 +333,7 @@ function openCode(code){
   const chapters = p.order.map((o,i) => makers[o](p, i+1));
   $('main').innerHTML =
     `<div class="level">Level ${p.level} &middot; ${LEVEL_NAMES[p.level-1]}</div><div class="tabs">${p.order.map((o,i)=>`<a href="#${ids[o]}">${i+1}. ${titles[o]}</a>`).join('')}</div>` +
-    chapters.map(c => `<div class="page">${c}</div>`).join('') + (p.level >= 4 ? BUBBLES : '');
+    chapters.map(c => `<div class="page">${c}</div>`).join('') + (p.level >= 3 ? BUBBLES : '');
   window.scrollTo(0,0);
 }
 
