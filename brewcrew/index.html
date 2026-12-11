@@ -374,33 +374,27 @@ const RIDDLES = [
   ["the seeing-glass shines the colour of new leaves", "the orb that knows the future is as green as envy", "the crystal ball glows the colour of a frog"],
   ["the seeing-glass glows the colour of a clear sky", "the fortune-teller's orb is blue as deep water", "the crystal ball glows like a summer sky"],
 ];
-const OPENERS = ["If it is true that", "Should it be that", "Where", "When", "If"];
-const THEN_ASK = ["then learn too whether", "then seek out whether", "then discover if", "next find out whether"];
-const ELSE_ASK = ["But if not, learn instead whether", "If that is false, ask after whether", "Otherwise, discover whether", "If not so, then find whether"];
 function pageRng(seed){ let st = seed >>> 0; return n => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n); }; }
-const VLETTER = ['A','B','C','D'];
-function versions(p, job){
-  const [q0,q1,q2] = p.treeQ[job-1], L = p.treeLeaf[job-1];
+// The three riddles for a job, as the game reads them: the first twist happens where riddle a is true - unless riddle c
+// is too; the second twist happens where riddle b is true. (Version = first twist + 2 x second twist.)
+function rid(p, job){
+  const [q0,q1,q2] = p.treeQ[job-1];
   const R = pageRng(seedOf(p.code) * 131 + job * 7919);
-  const say = f => RIDDLES[f][R(RIDDLES[f].length)];
+  const say = f => `<i>${RIDDLES[f][R(RIDDLES[f].length)]}</i>`;
   const pick = a => a[R(a.length)];
-  const v = x => `<span class="ver">${VLETTER[x]}</span>`;
-  return `<div class="tree riddle"><div class="treehead">The riddle of the versions</div>
-    <p>${pick(OPENERS)} <i>${say(q0)}</i>,<br>${pick(THEN_ASK)} <i>${say(q1)}</i> &mdash;<br>
-    if so, follow version ${v(L[0])}; if not, version ${v(L[1])}.</p>
-    <p>${pick(ELSE_ASK)} <i>${say(q2)}</i> &mdash;<br>if so, follow version ${v(L[2])}; if not, version ${v(L[3])}.</p></div>`;
+  return { a: say(q0), b: say(q1), c: say(q2),
+    where: pick(['Where','When','If','Should it be that']), unless: pick(['though not if','unless','but never when','save when']),
+    and: pick(['And where','And when','Then, if','And if']) };
 }
+const ROMAN = ['I','II','III','IV'];
+const riddleBox = html => `<div class="tree riddle"><div class="treehead">The spell</div>${html}</div>`;
 const vbox = (v, inner) => `<div class="vbox"><div class="vtag">Version ${VLETTER[v]}</div>${inner}</div>`;
 const head = (id, n, title, what) => `<div class="chapter" id="${id}">Chapter ${n}</div><h1>${title}</h1><p>${what}</p>`;
 
 function chapterStir(p, n){
   const arrows = p.arrows.map(cw => `<div class="arrow"><span>${cw?'&#8635;':'&#8634;'}</span><small>${cw?'clockwise':'anticlockwise'}</small></div>`).join('');
   return head('stir', n, 'Stirring Pattern', 'A wooden <b>spoon</b> leans in the cauldron. One full circle round the cauldron with it is one stir. Clockwise is as you look <b>down</b> into the pot.') +
-  `<div class="arrows">${arrows}</div>` + versions(p, 1) +
-  vbox(0, 'Stir the arrows as written, first to last.') +
-  vbox(1, 'Back to front: start with the <b>last</b> arrow and work back to the first.') +
-  vbox(2, 'In order, but every arrow the <b>other way round</b>.') +
-  vbox(3, 'Back to front <b>and</b> every arrow the other way round.') +
+  `<div class="arrows">${arrows}</div>` + (r => riddleBox(`<p>Stir the arrows as they are drawn, first to last. ${r.where} ${r.a}, the stirs run from the last arrow back to the first &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, every turn must go against its arrow.</p>`))(rid(p, 1)) +
   `<p class="muted">A light on the cauldron's rim turns green for each stir that's right. A wrong way round is a mistake and starts the pattern over.</p>`;
 }
 
@@ -411,9 +405,9 @@ function chapterMix(p, n){
     const cell = (x,y) => { const c=[0,0,0,0]; c[a]=x; c[b]=y; return `<td><div style="background:${mix(c)}"></div>${x} ${PIG_NAMES[a]}<br>${y} ${PIG_NAMES[b]}</td>`; };
     rows += `<tr>${cell(2,1)}${cell(1,1)}${cell(1,2)}</tr>`;
   }
-  const targets = p.recipes.map((r,v) => vbox(v, `<div class="target small" style="background:${mix(r)}"></div><div class="drops">exactly ${p.mixTotals[v]} drops</div>`)).join('');
+  const targets = p.recipes.map((r,v) => `<div class="vbox"><div class="vtag">${ROMAN[v]}</div><div class="target small" style="background:${mix(r)}"></div><div class="drops">${p.mixTotals[v]} drops</div></div>`).join('');
   return head('mix', n, 'Colour Mixing', `A table with four bottles - ${[0,1,2,3].map(dot).join(', ')} - a <b>glass bowl</b>, a brass <b>bell</b> and a grey <b>stone</b>. Tipping a bottle over the bowl lets fall one drop.`) +
-  versions(p, 2) + `<div class="vgrid">${targets}</div>` +
+  `<div class="vgrid">${targets}</div>` + (r => riddleBox(`<p>The first colour is the one to brew. ${r.where} ${r.a}, brew the next one along instead &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, count two further on.</p>`))(rid(p, 2)) +
   `<div class="rule">Make the colour with exactly that many drops, then <b>ring the bell</b>. The stone tips the bowl out to start again.</div>
   <details><summary>Mixing chart</summary><table class="chart">${rows}</table>
   <p class="muted">White makes any colour paler. More of one bottle pulls the colour towards it.</p></details>`;
@@ -433,16 +427,15 @@ function chapterRunes(p, n){
   const rows = RUNE_COLUMNS.map((col,ci) => `<div class="runerow"><span class="runenum">${ci+1}</span>${col.map(r => `<span class="rune">${runeSvg(r, 40)}</span>`).join('')}</div>`).join('');
   return head('runes', n, 'Rune Stones', 'Four stone tablets stand on a slanted stone lectern, each with a glowing rune. Tapping a tablet presses it.') +
   `<div class="rule">Exactly <b>one</b> incantation below has all four of the tablets' runes.</div><div class="runes">${rows}</div>` +
-  versions(p, 3) +
-  vbox(0, 'Press the four runes in the order they come in that incantation, <b>left to right</b>.') +
-  vbox(1, 'Press them in the order they come, but <b>right to left</b>.') +
+  (r => riddleBox(`<p>Press the four runes in the order the incantation gives them. ${r.where} ${r.a}, the incantation must be spoken backwards &mdash; ${r.unless} ${r.c}.</p>`))(rid(p, 3)) +
   `<p class="muted">A tablet turns green when it's right. A wrong one is a mistake, and the incantation starts over.</p>`;
 }
 
 function chapterHeat(p, n){
   const temps = t => `<div class="temps">${t.map(x => `<div class="temp">${x}°</div>`).join('<div class="then">then</div>')}</div>`;
   return head('heat', n, 'Heat Keeper', 'A little kettle sits on an iron brazier with a thermometer over it, <b>bellows</b> on one side and an <b>ice bucket</b> on the other. The bellows feed the fire; the ice cools it. Left alone, the fire dies down.') +
-  versions(p, 4) + p.heats.map((t,v) => vbox(v, temps(t))).join('') +
+  p.heats.map((t,v) => `<div class="vbox"><div class="vtag">${ROMAN[v]}</div>${temps(t)}</div>`).join('') +
+  (r => riddleBox(`<p>Keep the heats of the first line. ${r.where} ${r.a}, keep the line below it instead &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, go two lines further down.</p>`))(rid(p, 4)) +
   `<div class="rule">Hold each temperature (within <b>4 degrees</b>) for <b>3 seconds</b>, in order. A light under the thermometer turns green for each. Over <b>105°</b> it boils over - a mistake.</div>`;
 }
 
@@ -450,11 +443,8 @@ function chapterScent(p, n){
   const headRow = `<tr><th></th>${SCENT_COLOURS.map((c,i)=>`<th><span class="pig" style="background:${SCENT_HEX[i]}"></span> ${c}</th>`).join('')}</tr>`;
   const rows = SCENT_SHAPES.map((sh,r) => `<tr><th>${sh}</th>${SCENT_CHART[r].map(nm=>`<td>${nm}</td>`).join('')}</tr>`).join('');
   return head('scent', n, 'Scent Test', 'Four labelled jars stand in front of a smoking brass <b>censer</b>. Waving a hand over the censer sends up a cloud of little bits - <b>petals, sparks, bubbles or rings</b>, all one colour.') +
-  `<table class="scent">${headRow}${rows}</table>` + versions(p, 5) +
-  vbox(0, 'Use the chart as it is.') +
-  vbox(1, 'Find the square, then move <b>one column right</b> (off the end? back to the first column).') +
-  vbox(2, 'Find the square, then move <b>one row down</b> (off the bottom? back to the top).') +
-  vbox(3, 'Move <b>one right and one down</b>.') +
+  `<table class="scent">${headRow}${rows}</table>` +
+  (r => riddleBox(`<p>The shape and the colour of the scent meet at its ingredient. ${r.where} ${r.a}, the true ingredient hides one square to the right &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, it hides one square lower. (Off the edge of the chart? Come back round the other side.)</p>`))(rid(p, 5)) +
   `<div class="rule">Tap the jar with that name. Then it happens again with a new scent - <b>twice</b> in all.</div>`;
 }
 
@@ -463,8 +453,8 @@ const glyphSvg = (g, size, colour) => runeSvg(g, size).replace('stroke="#2b1a0e"
 function chapterGrind(p, n){
   const sw = p.grindColours.map((c,i) => `<div class="sw"><div style="background:${hex(GRIND_PALETTE[c])}"></div>${i+1}. ${GRIND_NAMES[c]}</div>`).join('');
   return head('grind', n, 'Grinding', 'A stone mortar with a pestle on a stone column, and a little brass bell. Grinding the herbs changes the powder\'s colour, in this order:') +
-  `<div class="swatches five">${sw}</div>` + versions(p, 6) +
-  [2,3,4,5].map((k,v) => vbox(v, `Stop at colour <b>${k}</b> - ${GRIND_NAMES[p.grindColours[k-1]]}.`)).join('') +
+  `<div class="swatches five">${sw}</div>` +
+  (r => riddleBox(`<p>The powder is ready at the second colour. ${r.where} ${r.a}, it wants one colour more &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, it wants two colours more.</p>`))(rid(p, 6)) +
   `<div class="rule">At the right colour, <b>ring the bell</b>. Grinding past the last colour turns it to dust - a mistake.</div>`;
 }
 
@@ -481,7 +471,8 @@ function chapterShelf(p, n){
   const list = rules => `<ol class="rules">${rules.map(r => `<li>${r.replace(/(RIGHT|LEFT|FIRST|MIDDLE|SECOND|FOURTH|LAST)/g,'<b>$1</b>')}</li>`).join('')}</ol>`;
   return head('shelf', n, 'Shelf Pick', 'Five jars in a row on a little table, each a colour (red, green, blue or yellow) with a symbol on it, and a copper pot.') +
   `<div class="legend">${legend}</div><p>Left to right means as the brewer sees them. Go down the list - the <b>first</b> rule that's true says which jar goes in the copper pot.</p>` +
-  versions(p, 7) + vbox(0, list(SHELF_RULES)) + vbox(1, list(SHELF_RULES_B)) +
+  (r => riddleBox(`<p>Follow the first list. ${r.where} ${r.a}, follow the second list instead &mdash; ${r.unless} ${r.c}.</p>`))(rid(p, 7)) +
+  `<div class="vbox"><div class="vtag">The first list</div>${list(SHELF_RULES)}</div><div class="vbox"><div class="vtag">The second list</div>${list(SHELF_RULES_B)}</div>` +
   `<p class="muted">The wrong jar is a mistake (it goes back).</p>`;
 }
 
@@ -491,11 +482,7 @@ function chapterLock(p, n){
   return head('lock', n, 'Lock Box', 'A wooden chest with a <b>gem</b> on its lid, <b>three dials</b> on the front and a little brass bell. Tapping a dial turns it to the next symbol.') +
   `<table class="scent"><tr><th>Gem</th><th>left dial</th><th>middle</th><th>right dial</th></tr>${rows}</table>` +
   `<p class="muted">The dials turn in this order, then back to the start:</p><div class="legend dialorder">${order}</div>` +
-  versions(p, 8) +
-  vbox(0, 'Set the dials as written.') +
-  vbox(1, 'Back to front: the right-hand symbol goes on the <b>left</b> dial.') +
-  vbox(2, 'Each symbol <b>one step further</b> round the dial than written.') +
-  vbox(3, 'Swap the <b>left and middle</b> symbols.') +
+  (r => riddleBox(`<p>Set the dials as the gem's row is written. ${r.where} ${r.a}, the row must be read backwards, right to left &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, every symbol must be turned one step further round its dial.</p>`))(rid(p, 8)) +
   `<div class="rule">Then <b>ring the bell</b> to try the lock. Wrong: a mistake.</div>`;
 }
 
@@ -516,19 +503,16 @@ function mazeSvg(p){
 function chapterMaze(p, n){
   return head('maze', n, 'Mirror Maze', 'A mirror on a stand, with a glowing <b>firefly</b> and a <b>star</b> in it, and four arrow stones underneath. Each tap moves the firefly one square. The walls are invisible in the mirror:') +
   mazeSvg(p) + `<p class="muted">The green dot is the firefly, the gold star is where it must get to. Up is up the mirror.</p>` +
-  versions(p, 9) +
-  vbox(0, 'The arrows go the way they point.') +
-  vbox(1, 'The mirror flips <b>left and right</b>: the left arrow moves it right, and the right arrow moves it left.') +
-  vbox(2, 'The mirror flips <b>up and down</b>: the up arrow moves it down, and down moves it up.') +
-  vbox(3, 'The mirror flips <b>both</b> ways.') +
+  (r => riddleBox(`<p>The arrow stones move the firefly the way they point. ${r.where} ${r.a}, the mirror swaps left for right &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, it swaps up for down.</p>`))(rid(p, 9)) +
   `<div class="rule">Bumping into a wall is a mistake (the firefly stays put).</div>`;
 }
 
 function chapterChime(p, n){
   const headRow = `<tr><th></th>${CHIME_NAMES.map((c,i)=>`<th>${c}<br>flashes</th>`).join('')}</tr>`;
-  const rows = p.chime.map((row,r) => `<tr><th>Version ${VLETTER[r]}</th>${row.map(k=>`<td><span class="pig" style="background:${CHIME_HEX[k]}"></span> ${CHIME_NAMES[k]}</td>`).join('')}</tr>`).join('');
+  const rows = p.chime.map((row,r) => `<tr><th>${ROMAN[r]}</th>${row.map(k=>`<td><span class="pig" style="background:${CHIME_HEX[k]}"></span> ${CHIME_NAMES[k]}</td>`).join('')}</tr>`).join('');
   return head('chime', n, 'Crystal Chime', 'A glass orb on a slim column, with four crystals floating over it - red, blue, green and yellow. They flash a tune of four notes; tapping the orb plays it again.') +
-  versions(p, 10) + `<table class="scent">${headRow}${rows}</table>` +
+  `<table class="scent">${headRow}${rows}</table>` +
+  (r => riddleBox(`<p>Read from the first row. ${r.where} ${r.a}, read from the row below &mdash; ${r.unless} ${r.c}. ${r.and} ${r.b}, go two rows further down.</p>`))(rid(p, 10)) +
   `<div class="rule">For each crystal that flashes, in order, tap the crystal the table gives. A wrong one is a mistake, and the tune starts again.</div>`;
 }
 
@@ -557,7 +541,7 @@ function showEntry(err){
     <div class="page how"><div class="chapter">How to play</div><h1>You're the spellbook</h1>
     <p>One player wears the headset and brews at the cauldron. <b>They can see the potion but don't know the recipe.</b></p>
     <p>You have the recipe - but you can't see the potion. Ask them what they see, and talk them through it before the time runs out. Three mistakes and it goes <b>BOOM</b>.</p>
-    <p>Find the chapter for the station they're at. Every chapter comes in versions, and the right one is hidden in a riddle about things in the hut that only the brewer can see.</p></div>
+    <p>Find the chapter for the station they're at. Every chapter has a spell written in riddles about things in the hut that only the brewer can see.</p></div>
   </div>`;
   const inp = $('code');
   inp.focus();
@@ -589,7 +573,7 @@ function openCode(code){
   $('main').innerHTML =
     `<div class="level">Level ${p.level} &middot; ${LEVEL_NAMES[p.level-1]}</div>
      <div class="page intro"><div class="chapter">Read this first</div><h1>The Spellbook</h1>
-     <p>Every job has its own station round the brewer, with a badge floating over it. They can do the jobs in any order. Every chapter comes in <b>versions</b>, and which one is right is hidden in a riddle about the hut. Puzzle out what each riddle means, then find out the answer from the brewer - only they can see the hut.</p>
+     <p>Every job has its own station round the brewer, with a badge floating over it. They can do the jobs in any order. Every chapter has a spell written in riddles about the hut. Puzzle out what each riddle means, then find out from the brewer - only they can see the hut.</p>
      <p class="muted">Three mistakes and the potion explodes.</p></div>` +
     BUBBLES + CHAPTERS.map(([id,title,f],i) => `<div class="page">${f(p, i+1)}</div>`).join('');
   window.scrollTo(0,0);
