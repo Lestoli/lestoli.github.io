@@ -59,6 +59,12 @@
   table.scent th, table.scent td { border:1px solid #3a1f0b33; padding:7px 4px; text-align:center; }
   table.scent th { background:#ead6a8; color:#3a1f0b; }
   table.scent td { background:#fff6dc; }
+  .swatches.five .sw div { height:56px; }
+  .swatches.five { gap:6px; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; margin:8px 0; }
+  .glyph { display:flex; flex-direction:column; align-items:center; font-size:12px; color:#6b4a22; }
+  ol.rules { padding-left:22px; font-size:16px; line-height:1.45; }
+  ol.rules li { margin:5px 0; }
   .tabs { display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap; }
   .tabs a { flex:1; text-align:center; text-decoration:none; background:#ffffff14; color:#e9dcff; border:1px solid #ffffff30; border-radius:10px; padding:8px 6px; font: 700 13px sans-serif; }
 </style>
@@ -95,10 +101,30 @@ const STIR_RULES = [
 const STIR_COLOURS = 4;
 // the levels (copy of Potion.LevelSteps / LevelStirLen / LevelMixHard and the level names in BrewCrew.Levels.cs)
 // steps: 1 stir, 2 mix, 3 runes, 4 heat, 5 scent (0, the pour, was dropped - its numbers are still drawn so codes stay the same)
-const LEVEL_STEPS = [[1],[2],[1,2],[3,2],[4,1],[5,3],[4,2,1],[5,3,4],[5,3,2,1],[1,2,3,4,5]];
-const LEVEL_STIR_LEN = [4,4,4,4,5,5,5,5,6,6];
-const LEVEL_MIX_HARD = [false,false,false,false,false,false,true,true,true,true];
-const LEVEL_NAMES = ["Swirl Syrup","Rainbow Brew","Bubble Broth","Rune Water","Fire Tea","Sniffle Soup","Dragon Stew","Wizard's Wish","Storm Draught","The Grand Elixir"];
+const LEVEL_STEPS = [[1],[2],[6],[1,2],[3,6],[7,2],[4,1],[8,3],[5,7],[9,6,1],[10,4,2],[8,9,5],[10,7,3,4],[9,10,8,6,2],[1,3,5,7,9,10]];
+const LEVEL_STIR_LEN = [4,4,4,4,4,4,5,5,5,5,6,6,6,6,6];
+const LEVEL_MIX_HARD = [false,false,false,false,false,false,true,true,true,true,true,true,true,true,true];
+const LEVEL_NAMES = ["Swirl Syrup","Rainbow Brew","Dusty Draught","Bubble Broth","Rune Water","Pantry Punch","Fire Tea","Treasure Tonic","Sniffle Soup","Mirror Mead","Chiming Cordial","Dragon Stew","Wizard's Wish","Storm Draught","The Grand Elixir"];
+const GRIND_NAMES = ["grey","lilac","mint","amber","rose","teal","lemon","plum"];
+const GRIND_PALETTE = [[0.6,0.6,0.62],[0.75,0.6,0.95],[0.55,0.95,0.75],[1,0.72,0.25],[1,0.5,0.6],[0.2,0.7,0.75],[0.98,0.95,0.4],[0.5,0.2,0.45]];
+const GRIND_RULES = ["Stop at the colour shown.","If the blue candle is lit, stop one colour EARLIER than shown."];
+const DIAL_GLYPH = [12,14,15,2,6,1];
+const DIAL_NAMES = ["moon","star","eye","trident","diamond","triangle"];
+const GEM_NAMES = ["ruby (red)","emerald (green)","sapphire (blue)","topaz (yellow)"];
+const GEM_HEX = ["#f2263a","#33e666","#3373ff","#ffcc26"];
+const LOCK_RULES = ["Set the dials left to right, as written.","If the apprentice's name is longer than 6 letters, set them in REVERSE (the last symbol on the left dial)."];
+const SHELF_RULES = [
+  "If there are exactly two red jars, take the red jar furthest RIGHT.",
+  "If there is no star jar and the green candle is lit, take the FIRST jar.",
+  "If more than one jar has an eye, take the eye jar furthest LEFT.",
+  "If the last jar is yellow, take the MIDDLE jar.",
+  "If there are no blue jars, take the SECOND jar.",
+  "Otherwise, take the FOURTH jar.",
+];
+const SHELF_GLYPH = [12,14,15,2];
+const SHELF_SYMBOLS = ["moon","star","eye","trident"];
+const CHIME_NAMES = ["red","blue","green","yellow"];
+const CHIME_HEX = ["#ff4040","#4d80ff","#4dff66","#ffe640"];
 const HEAT_RULES = [
   "If the green candle is lit, every target is 10 degrees hotter.",
   "If the apprentice's name has the letter E in it, do the targets in reverse order.",
@@ -189,6 +215,47 @@ function makePotion(code){
   }
   p.heatRule = R(HEAT_RULES.length);
   p.scentRule = R(SCENT_RULES.length);
+
+  const pal = [0,1,2,3,4,5,6,7];
+  for (let i=pal.length-1;i>0;i--){ const j=R(i+1); [pal[i],pal[j]]=[pal[j],pal[i]]; }
+  p.grindColours = pal.slice(0,5);
+  p.grindTarget = 2 + R(3);
+  p.grindRule = R(2);
+
+  p.gem = R(4);
+  p.combos = [];
+  for (let g=0; g<4; g++){ p.combos[g] = []; for (let k=0;k<3;k++) p.combos[g][k] = R(6); }
+  p.lockRule = R(2);
+
+  const man = (a,b) => Math.abs(a%5 - b%5) + Math.abs(Math.floor(a/5) - Math.floor(b/5));
+  p.mazeStart = R(25);
+  p.mazeGoal = R(25);
+  for (let tries=0; tries<30 && man(p.mazeStart, p.mazeGoal) < 4; tries++) p.mazeGoal = R(25);
+  p.wallRight = Array(25).fill(true); p.wallDown = Array(25).fill(true);
+  const seen = Array(25).fill(false), stack = [0];
+  seen[0] = true;
+  while (stack.length){
+    const c = stack[stack.length-1], x = c%5, y = Math.floor(c/5), nb = [];
+    if (y>0 && !seen[c-5]) nb.push(c-5);
+    if (x<4 && !seen[c+1]) nb.push(c+1);
+    if (y<4 && !seen[c+5]) nb.push(c+5);
+    if (x>0 && !seen[c-1]) nb.push(c-1);
+    if (!nb.length){ stack.pop(); continue; }
+    const to = nb[R(nb.length)];
+    if (to === c-5) p.wallDown[to] = false;
+    else if (to === c+1) p.wallRight[c] = false;
+    else if (to === c+5) p.wallDown[c] = false;
+    else p.wallRight[to] = false;
+    seen[to] = true;
+    stack.push(to);
+  }
+
+  p.chime = [];
+  for (let row=0; row<4; row++){
+    const perm = [0,1,2,3];
+    for (let i=3;i>0;i--){ const j=R(i+1); [perm[i],perm[j]]=[perm[j],perm[i]]; }
+    p.chime[row] = perm;
+  }
   p.order = LEVEL_STEPS[L].slice();
   for (let i=p.order.length-1;i>0;i--){ const j=R(i+1); [p.order[i],p.order[j]]=[p.order[j],p.order[i]]; }
   return p;
@@ -211,7 +278,7 @@ function chapterPour(p, n){
   // which side the right answer is on depends on the apprentice's name - the readers have to ask
   const targetLeft = hasDouble(NAMES[p.nameIndex]);
   const L = targetLeft ? p.pourTarget : p.pourDecoy, Rr = targetLeft ? p.pourDecoy : p.pourTarget;
-  return `<div class="chapter" id="pour">Step ${n} of ${p.order.length}</div>
+  return `<div class="chapter" id="pour">Chapter ${n}</div>
   <h1>The Perfect Pour</h1>
   <p>The brewer tips a flask into the cauldron. As they pour, the potion slowly changes colour:</p>
   <div class="grad" style="background:linear-gradient(90deg, ${hex(a)}, ${hex(b)})"></div>
@@ -224,7 +291,7 @@ function chapterPour(p, n){
 
 function chapterStir(p, n){
   const arrows = p.arrows.map(cw => `<div class="arrow"><span>${cw?'&#8635;':'&#8634;'}</span><small>${cw?'clockwise':'anticlockwise'}</small></div>`).join('');
-  return `<div class="chapter" id="stir">Step ${n} of ${p.order.length}</div>
+  return `<div class="chapter" id="stir">Chapter ${n}</div>
   <h1>Stirring Pattern</h1>
   <p>The brewer picks up the <b>spoon</b> and stirs: one full circle round the cauldron is one arrow. Clockwise is as you look <b>down</b> into the cauldron.</p>
   <div class="arrows">${arrows}</div>
@@ -240,7 +307,7 @@ function chapterMix(p, n){
     const cell = (x,y) => { const c=[0,0,0,0]; c[a]=x; c[b]=y; return `<td><div style="background:${mix(c)}"></div>${x} ${PIG_NAMES[a]}<br>${y} ${PIG_NAMES[b]}</td>`; };
     rows += `<tr>${cell(2,1)}${cell(1,1)}${cell(1,2)}</tr>`;
   }
-  return `<div class="chapter" id="mix">Step ${n} of ${p.order.length}</div>
+  return `<div class="chapter" id="mix">Chapter ${n}</div>
   <h1>Colour Mixing</h1>
   <p>The brewer picks up a bottle and tips it over the cauldron - <b>one drop</b> each time they tip it: ${[0,1,2,3].map(dot).join(', ')}.</p>
   <div class="target" style="background:${mix(p.recipe)}"></div>
@@ -263,7 +330,7 @@ function runeSvg(i, size){
 
 function chapterRunes(p, n){
   const rows = RUNE_COLUMNS.map((col,ci) => `<div class="runerow"><span class="runenum">${ci+1}</span>${col.map(r => `<span class="rune">${runeSvg(r, 40)}</span>`).join('')}</div>`).join('');
-  return `<div class="chapter" id="runes">Step ${n} of ${p.order.length}</div>
+  return `<div class="chapter" id="runes">Chapter ${n}</div>
   <h1>Rune Stones</h1>
   <p>Four stone tablets float round the cauldron, each with a glowing rune. Get the brewer to describe all four.</p>
   <div class="rule">Exactly <b>one</b> incantation below has all four of their runes. They must tap the runes in the order they come in that incantation, <b>left to right</b>.</div>
@@ -272,7 +339,7 @@ function chapterRunes(p, n){
 }
 
 function chapterHeat(p, n){
-  return `<div class="chapter" id="heat">Step ${n} of ${p.order.length}</div>
+  return `<div class="chapter" id="heat">Chapter ${n}</div>
   <h1>Heat Keeper</h1>
   <p>A thermometer floats over the cauldron. The brewer taps the <b>bellows</b> to heat the fire and the <b>ice bucket</b> to cool it. The fire slowly dies down on its own.</p>
   <div class="temps">${p.heat.map(t => `<div class="temp">${t}°</div>`).join('<div class="then">then</div>')}</div>
@@ -284,7 +351,7 @@ function chapterHeat(p, n){
 function chapterScent(p, n){
   const head = `<tr><th></th>${SCENT_COLOURS.map((c,i)=>`<th><span class="pig" style="background:${SCENT_HEX[i]}"></span> ${c}</th>`).join('')}</tr>`;
   const rows = SCENT_SHAPES.map((sh,r) => `<tr><th>${sh}</th>${SCENT_CHART[r].map(nm=>`<td>${nm}</td>`).join('')}</tr>`).join('');
-  return `<div class="chapter" id="scent">Step ${n} of ${p.order.length}</div>
+  return `<div class="chapter" id="scent">Chapter ${n}</div>
   <h1>Scent Test</h1>
   <p>The brewer waves a hand over the cauldron and a cloud of scent rises. Ask: <span class="ask">what shape are the bits</span> (petals, sparks, bubbles or rings) and <span class="ask">what colour</span>?</p>
   <table class="scent">${head}${rows}</table>
@@ -292,7 +359,74 @@ function chapterScent(p, n){
   <p>Four jars stand on the table, each with a name. They tap the jar with the ingredient you found. <b>Twice</b> - the scent changes after the first one.</p>`;
 }
 
-const BUBBLES = `<div class="page"><div class="chapter">All the time</div><h1>Escaping Bubbles</h1>
+const glyphSvg = (g, size, colour) => runeSvg(g, size).replace('stroke="#2b1a0e"', `stroke="${colour||'#2b1a0e'}"`);
+
+function chapterGrind(p, n){
+  const sw = p.grindColours.map((c,i) => `<div class="sw"><div style="background:${hex(GRIND_PALETTE[c])}${i===p.grindTarget?';outline:4px solid #5b2fc4;outline-offset:2px':''}"></div>${i+1}. ${GRIND_NAMES[c]}</div>`).join('');
+  return `<div class="chapter" id="grind">Chapter ${n}</div>
+  <h1>Grinding</h1>
+  <p>The brewer grinds herbs in a stone mortar with the pestle. As they grind, the powder changes colour, in this order:</p>
+  <div class="swatches five">${sw}</div>
+  <div class="rule">Stop at colour <b>${p.grindTarget+1}</b> (${GRIND_NAMES[p.grindColours[p.grindTarget]]}, outlined). ${GRIND_RULES[p.grindRule].replace(/(EARLIER)/,'<b>$1</b>')}</div>
+  <p>When it's the right colour they <b>ring the bell</b>. Grinding past the last colour turns it to dust (a mistake).</p>
+  <p class="muted">Ask: <span class="ask">"What colour is the powder now?"</span> - every time it changes.</p>`;
+}
+
+function chapterShelf(p, n){
+  const legend = SHELF_GLYPH.map((g,i) => `<span class="glyph">${glyphSvg(g,28)}<small>${SHELF_SYMBOLS[i]}</small></span>`).join('');
+  return `<div class="chapter" id="shelf">Chapter ${n}</div>
+  <h1>Shelf Pick</h1>
+  <p>Five jars stand in a row on the table, each filled with a colour (red, green, blue or yellow) and marked with a symbol:</p>
+  <div class="legend">${legend}</div>
+  <p>Get the brewer to describe all five, <b>left to right as they see them</b>. Then go down these rules - the <b>first one that's true</b> says which jar to pick up and drop into the cauldron:</p>
+  <ol class="rules">${SHELF_RULES.map(r => `<li>${r.replace(/(RIGHT|LEFT|FIRST|MIDDLE|SECOND|FOURTH)/g,'<b>$1</b>')}</li>`).join('')}</ol>
+  <p class="muted">The wrong jar is a mistake (it goes back on the shelf).</p>`;
+}
+
+function chapterLock(p, n){
+  const rows = p.combos.map((c,g) => `<tr><th><span class="pig" style="background:${GEM_HEX[g]}"></span> ${GEM_NAMES[g]}</th>${c.map(k => `<td>${glyphSvg(DIAL_GLYPH[k],30)}<br><small>${DIAL_NAMES[k]}</small></td>`).join('')}</tr>`).join('');
+  return `<div class="chapter" id="lock">Chapter ${n}</div>
+  <h1>Lock Box</h1>
+  <p>A wooden chest with a <b>gem</b> on its lid and <b>three dials</b> on the front. Tapping a dial turns it to the next symbol. Ask: <span class="ask">"What colour is the gem?"</span></p>
+  <table class="scent">${'<tr><th>Gem</th><th>left dial</th><th>middle</th><th>right dial</th></tr>'}${rows}</table>
+  <div class="rule">${LOCK_RULES[p.lockRule].replace(/(REVERSE)/,'<b>$1</b>')}</div>
+  <p>Once the dials are set, they <b>ring the bell</b> to try the lock. Wrong combination: a mistake.</p>`;
+}
+
+function mazeSvg(p){
+  const c = 50, o = 6, W = 5*c + 2*o;
+  let lines = `<rect x="${o}" y="${o}" width="${5*c}" height="${5*c}" fill="#fff6dc" stroke="#2b1a0e" stroke-width="5"/>`;
+  for (let i=0;i<25;i++){
+    const x = i%5, y = Math.floor(i/5);
+    if (x<4 && p.wallRight[i]) lines += `<line x1="${o+(x+1)*c}" y1="${o+y*c}" x2="${o+(x+1)*c}" y2="${o+(y+1)*c}" stroke="#2b1a0e" stroke-width="5" stroke-linecap="round"/>`;
+    if (y<4 && p.wallDown[i]) lines += `<line x1="${o+x*c}" y1="${o+(y+1)*c}" x2="${o+(x+1)*c}" y2="${o+(y+1)*c}" stroke="#2b1a0e" stroke-width="5" stroke-linecap="round"/>`;
+  }
+  const cx = i => o + (i%5)*c + c/2, cy = i => o + Math.floor(i/5)*c + c/2;
+  lines += `<circle cx="${cx(p.mazeStart)}" cy="${cy(p.mazeStart)}" r="11" fill="#c6e83a" stroke="#5b7a10" stroke-width="3"/>`;
+  lines += `<g transform="translate(${cx(p.mazeGoal)},${cy(p.mazeGoal)}) scale(14)">${glyphSvg(14,2).replace(/<svg[^>]*>|<\/svg>/g,'').replace(/<polyline /g,'<polyline fill="#ffd34d" stroke="#8a5a00" stroke-width="0.12" transform="scale(1,1)" ')}</g>`;
+  return `<svg viewBox="0 0 ${W} ${W}" width="100%" style="max-width:320px;display:block;margin:8px auto">${lines}</svg>`;
+}
+
+function chapterMaze(p, n){
+  return `<div class="chapter" id="maze">Chapter ${n}</div>
+  <h1>Mirror Maze</h1>
+  <p>A mirror stands behind the stool with a glowing <b>firefly</b> (the green dot) and a <b>star</b>. The brewer moves the firefly one square at a time with four arrow stones. The walls are invisible to them - only you can see them:</p>
+  ${mazeSvg(p)}
+  <div class="rule">Guide the firefly to the star. Up is <b>up the mirror</b>; left and right are as the brewer looks at it. Bumping into a wall is a mistake (it stays where it is).</div>`;
+}
+
+function chapterChime(p, n){
+  const head = `<tr><th>Candles lit</th>${CHIME_NAMES.map((c,i)=>`<th>if <span class="pig" style="background:${CHIME_HEX[i]}"></span> ${c} flashes</th>`).join('')}</tr>`;
+  const rows = p.chime.map((row,r) => `<tr><th>${r===0?'none':r}</th>${row.map(k=>`<td><span class="pig" style="background:${CHIME_HEX[k]}"></span> ${CHIME_NAMES[k]}</td>`).join('')}</tr>`).join('');
+  return `<div class="chapter" id="chime">Chapter ${n}</div>
+  <h1>Crystal Chime</h1>
+  <p>Four crystals float round the cauldron - red, blue, green and yellow. They flash a tune of four notes (tapping the glass orb plays it again).</p>
+  <p>Ask how many <b>candles are lit</b>, then use that row: for each crystal that flashes, the brewer taps the crystal shown, in the same order.</p>
+  <table class="scent">${head}${rows}</table>
+  <p class="muted">A wrong crystal is a mistake, and the tune plays again from the start.</p>`;
+}
+
+const BUBBLES = `<div class="page"><div class="chapter">Any time</div><h1>Escaping Bubbles</h1>
   <p>Every so often a big bubble floats up out of the cauldron and drifts around the room. If you see the brewer looking around - or they mention one - tell them to <b>pop it</b> before it reaches the ceiling. An escaped bubble is a mistake.</p></div>`;
 
 // ------------------------------------------------------------------ screens
@@ -328,12 +462,14 @@ function openCode(code){
   const p = makePotion(code);
   $('codeShown').textContent = code;
   $('newCode').style.display = '';
-  const titles = ['Pour','Stir','Mix','Runes','Heat','Scent'], ids = ['pour','stir','mix','runes','heat','scent'];
-  const makers = [chapterPour, chapterStir, chapterMix, chapterRunes, chapterHeat, chapterScent];
-  const chapters = p.order.map((o,i) => makers[o](p, i+1));
+  // the whole book, every time, in the same order: the reader has to find the chapter the brewer describes
+  const book = [chapterMix, chapterChime, chapterGrind, chapterHeat, chapterLock, chapterMaze, chapterRunes, chapterScent, chapterShelf, chapterStir];
   $('main').innerHTML =
-    `<div class="level">Level ${p.level} &middot; ${LEVEL_NAMES[p.level-1]}</div><div class="tabs">${p.order.map((o,i)=>`<a href="#${ids[o]}">${i+1}. ${titles[o]}</a>`).join('')}</div>` +
-    chapters.map(c => `<div class="page">${c}</div>`).join('') + (p.level >= 3 ? BUBBLES : '');
+    `<div class="level">Level ${p.level} &middot; ${LEVEL_NAMES[p.level-1]}</div>
+     <div class="page intro"><div class="chapter">Read this first</div><h1>The Spellbook</h1>
+     <p>The brewer will tell you what's in front of them. Find the chapter that matches - they're in alphabetical order - and talk them through it. A potion can need several chapters, one after another.</p>
+     <p class="muted">Three mistakes and the potion explodes. Ask about the candles (red, green, blue) and the apprentice's name on the scroll whenever a rule needs them.</p></div>` +
+    BUBBLES + book.map((f,i) => `<div class="page">${f(p, i+1)}</div>`).join('');
   window.scrollTo(0,0);
 }
 
