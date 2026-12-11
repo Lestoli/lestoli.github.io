@@ -69,6 +69,8 @@
   .tabs a { flex:1; text-align:center; text-decoration:none; background:#ffffff14; color:#e9dcff; border:1px solid #ffffff30; border-radius:10px; padding:8px 6px; font: 700 13px sans-serif; }
   .tree { background:#efe0ff; border:2px solid #8a5cf6; border-radius:12px; padding:10px 12px; margin:12px 0; font-family:sans-serif; }
   .treehead { font:700 12px sans-serif; letter-spacing:.18em; text-transform:uppercase; color:#5b2fc4; margin-bottom:6px; }
+  .riddle p { font:16px/1.55 Georgia, serif; margin:6px 0 10px; }
+  .riddle i { color:#3a1f0b; }
   .tree .q { font:600 15px/1.35 Georgia, serif; color:#2b1a0e; }
   .branches { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
   .br { background:#fff8ec; border-radius:10px; padding:8px; border:1px solid #8a5cf655; }
@@ -354,20 +356,39 @@ const hasDouble = s => { s=s.toLowerCase(); for (let i=1;i<s.length;i++) if (s[i
 
 // ------------------------------------------------------------------ the chapters
 
-// The "which version?" box: two questions, the second depends on the first. Jobs are numbered like the game
-// (1 stirring, 2 mixing, 3 runes, 4 heat, 5 scent, 6 grinding, 7 shelf, 8 lock, 9 maze, 10 chime).
+// The "which version?" riddle. Each question about the hut (FACTS, same order as the game) can be put several ways;
+// which wording and which verse a code gets comes from its own little random stream (page-only - the game doesn't care).
+const RIDDLES = [
+  ["the wax that matches a dragon's heart still wears its crown of fire", "the taper the colour of rubies is awake", "blood-red tallow holds a living flame"],
+  ["the taper the colour of frog-skin is burning", "where moss-coloured wax stands, a flame stands too", "the candle of the forest is alight"],
+  ["the wax the colour of deep water holds a flame", "the candle of the clear sky is awake", "the taper of the sea burns"],
+  ["more of the three tapers burn than sleep", "fire outnumbers the dark among the candles", "most of the candle-flames are lit"],
+  ["the apprentice's name is as long as a week has days, or longer", "the apprentice's name would not fit in six spaces", "the apprentice signs with more than half a dozen letters"],
+  ["the letter that begins 'elixir' hides in the apprentice's name", "the apprentice's name would lose something if every fifth letter of the alphabet were stolen", "an E lurks in the apprentice's name"],
+  ["a whiskered familiar keeps watch in the hut", "something with nine lives sits nearby", "two green eyes watch from the floor"],
+  ["a familiar as dark as a moonless night keeps watch", "a shadow with whiskers sits by the candles", "the witch's oldest friend, the colour of soot, has come tonight"],
+  ["the moon shows her whole face", "the moon is round as a silver coin", "a werewolf would be howling tonight"],
+  ["the moon is no more than a sliver", "the moon is a thin curved blade of light", "the moon is a fingernail of silver"],
+  ["the grinning bones keep each other company", "there are skulls enough to hold a conversation", "more than one grin of bone sits on the stand"],
+  ["the dead have stayed away from the candle stand", "the stand is free of bone", "no grin of bone watches you"],
+  ["the seeing-glass shines the colour of new leaves", "the orb that knows the future is as green as envy", "the crystal ball glows the colour of a frog"],
+  ["the seeing-glass glows the colour of a clear sky", "the fortune-teller's orb is blue as deep water", "the crystal ball glows like a summer sky"],
+];
+const OPENERS = ["If it is true that", "Should it be that", "Where", "When", "If"];
+const THEN_ASK = ["then learn too whether", "then seek out whether", "then discover if", "next find out whether"];
+const ELSE_ASK = ["But if not, learn instead whether", "If that is false, ask after whether", "Otherwise, discover whether", "If not so, then find whether"];
+function pageRng(seed){ let st = seed >>> 0; return n => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n); }; }
 const VLETTER = ['A','B','C','D'];
 function versions(p, job){
   const [q0,q1,q2] = p.treeQ[job-1], L = p.treeLeaf[job-1];
-  const leaf = v => `<span class="ver">Version ${VLETTER[v]}</span>`;
-  return `<div class="tree"><div class="treehead">Which version?</div>
-    <div class="q">${FACTS[q0]}</div>
-    <div class="branches">
-      <div class="br"><div class="yn yes">YES</div><div class="q">${FACTS[q1]}</div>
-        <div class="leaves"><div><b>yes</b> &rarr; ${leaf(L[0])}</div><div><b>no</b> &rarr; ${leaf(L[1])}</div></div></div>
-      <div class="br"><div class="yn no">NO</div><div class="q">${FACTS[q2]}</div>
-        <div class="leaves"><div><b>yes</b> &rarr; ${leaf(L[2])}</div><div><b>no</b> &rarr; ${leaf(L[3])}</div></div></div>
-    </div></div>`;
+  const R = pageRng(seedOf(p.code) * 131 + job * 7919);
+  const say = f => RIDDLES[f][R(RIDDLES[f].length)];
+  const pick = a => a[R(a.length)];
+  const v = x => `<span class="ver">${VLETTER[x]}</span>`;
+  return `<div class="tree riddle"><div class="treehead">The riddle of the versions</div>
+    <p>${pick(OPENERS)} <i>${say(q0)}</i>,<br>${pick(THEN_ASK)} <i>${say(q1)}</i> &mdash;<br>
+    if so, follow version ${v(L[0])}; if not, version ${v(L[1])}.</p>
+    <p>${pick(ELSE_ASK)} <i>${say(q2)}</i> &mdash;<br>if so, follow version ${v(L[2])}; if not, version ${v(L[3])}.</p></div>`;
 }
 const vbox = (v, inner) => `<div class="vbox"><div class="vtag">Version ${VLETTER[v]}</div>${inner}</div>`;
 const head = (id, n, title, what) => `<div class="chapter" id="${id}">Chapter ${n}</div><h1>${title}</h1><p>${what}</p>`;
@@ -536,7 +557,7 @@ function showEntry(err){
     <div class="page how"><div class="chapter">How to play</div><h1>You're the spellbook</h1>
     <p>One player wears the headset and brews at the cauldron. <b>They can see the potion but don't know the recipe.</b></p>
     <p>You have the recipe - but you can't see the potion. Ask them what they see, and talk them through it before the time runs out. Three mistakes and it goes <b>BOOM</b>.</p>
-    <p>Find the chapter for the station they're at. Most chapters come in versions, and which version is right depends on things in the hut that only the brewer can see.</p></div>
+    <p>Find the chapter for the station they're at. Every chapter comes in versions, and the right one is hidden in a riddle about things in the hut that only the brewer can see.</p></div>
   </div>`;
   const inp = $('code');
   inp.focus();
@@ -568,7 +589,7 @@ function openCode(code){
   $('main').innerHTML =
     `<div class="level">Level ${p.level} &middot; ${LEVEL_NAMES[p.level-1]}</div>
      <div class="page intro"><div class="chapter">Read this first</div><h1>The Spellbook</h1>
-     <p>Every job has its own station round the brewer, with a badge floating over it. They can do the jobs in any order. Most chapters have <b>versions</b> - which one is right depends on the hut, and only the brewer can see the hut.</p>
+     <p>Every job has its own station round the brewer, with a badge floating over it. They can do the jobs in any order. Every chapter comes in <b>versions</b>, and which one is right is hidden in a riddle about the hut. Puzzle out what each riddle means, then find out the answer from the brewer - only they can see the hut.</p>
      <p class="muted">Three mistakes and the potion explodes.</p></div>` +
     BUBBLES + CHAPTERS.map(([id,title,f],i) => `<div class="page">${f(p, i+1)}</div>`).join('');
   window.scrollTo(0,0);
