@@ -573,7 +573,7 @@ function openCode(code){
   $('main').innerHTML =
     `<div class="level">Level ${p.level} &middot; ${LEVEL_NAMES[p.level-1]}</div>
      <div class="page intro"><div class="chapter">Read this first</div><h1>The Spellbook</h1>
-     <p>Every job has its own station round the brewer, with a badge floating over it. They can do the jobs in any order. Every chapter has a spell written in riddles about the hut. Puzzle out what each riddle means, then find out from the brewer - only they can see the hut.</p>
+     <p>Every job has its own station round the brewer, with a badge floating over it - and on each badge, a riddle. Only the brewer can read the badges: work out from their riddle which chapter a station is. They can do the jobs in any order. Every chapter has a spell written in riddles about the hut. Puzzle out what each riddle means, then find out from the brewer - only they can see the hut.</p>
      <p class="muted">Three mistakes and the potion explodes.</p></div>` +
     BUBBLES + CHAPTERS.map(([id,title,f],i) => `<div class="page">${f(p, i+1)}</div>`).join('');
   window.scrollTo(0,0);
