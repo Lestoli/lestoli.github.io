@@ -111,6 +111,10 @@
   .lore1 small { font:12px sans-serif; color:#7a5524; }
   .pig.big { width:30px; height:30px; }
   table.echo td { font-size:12px; line-height:1.3; }
+  .morse { display:grid; grid-template-columns:repeat(4,1fr); gap:4px 8px; margin:10px 0; font:14px ui-monospace, Menlo, monospace; }
+  .mc b { display:inline-block; width:16px; color:#3a1f0b; }
+  .wordlist { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:10px 0; font:700 14px ui-monospace, Menlo, monospace; text-align:center; }
+  .wordlist span { background:#fff6dc; border-radius:6px; padding:6px 2px; }
 </style>
 </head>
 <body>
@@ -147,10 +151,10 @@ const STIR_RULES = [
 const STIR_COLOURS = 4;
 // the levels (copy of Potion.LevelSteps / LevelStirLen / LevelMixHard and the level names in BrewCrew.Levels.cs)
 // steps: 1 stir, 2 mix, 3 runes, 4 heat, 5 scent (0, the pour, was dropped - its numbers are still drawn so codes stay the same)
-const LEVEL_STEPS = [[1,2,6],[2,6,7],[1,7,3],[3,6,4],[4,2,8],[8,1,5],[5,7,9],[9,3,10],[11,4,6,2],[8,9,5,11],[10,7,3,4],[8,9,5,6,2],[10,7,3,4,11],[9,10,8,6,2,5],[1,3,5,7,9,10,11]];
-const LEVEL_STIR_LEN = [4,4,4,4,4,4,5,5,5,5,6,6,6,6,6];
-const LEVEL_MIX_HARD = [false,false,false,false,false,false,true,true,true,true,true,true,true,true,true];
-const LEVEL_NAMES = ["Swirl Syrup","Rainbow Brew","Dusty Draught","Bubble Broth","Rune Water","Pantry Punch","Fire Tea","Treasure Tonic","Sniffle Soup","Mirror Mead","Chiming Cordial","Dragon Stew","Wizard's Wish","Storm Draught","The Grand Elixir"];
+const LEVEL_STEPS = [[1,2,6],[2,6,7],[1,7,3],[3,6,4],[4,2,8],[8,1,5],[5,7,9],[9,3,10],[11,4,6,2],[12,8,5,1],[13,10,7,3],[14,9,4,6,2],[15,12,11,8,1],[16,13,5,3,7,10],[17,14,9,2,4,6,12],[15,16,1,8,11,3,5,10],[17,13,12,2,6,9,14,7,4],[16,15,10,3,8,11,1,5,13,17],[12,14,16,2,4,6,7,9,11,13,15],[1,17,15,13,11,9,7,5,3,10,12,14,16]];
+const LEVEL_STIR_LEN = [4,4,4,4,4,4,5,5,5,5,6,6,6,6,6,6,6,6,6,6];
+const LEVEL_MIX_HARD = [false,false,false,false,false,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true];
+const LEVEL_NAMES = ["Swirl Syrup","Rainbow Brew","Dusty Draught","Bubble Broth","Rune Water","Pantry Punch","Fire Tea","Treasure Tonic","Sniffle Soup","Thread Tea","Sealing Wax","Whisperwine","Candle Cordial","Knotty Nectar","Word of Power","Dragon Stew","Wizard's Wish","Storm Draught","Moonlit Mead","The Grand Elixir"];
 const GRIND_NAMES = ["grey","lilac","mint","amber","rose","teal","lemon","plum"];
 const GRIND_PALETTE = [[0.6,0.6,0.62],[0.75,0.6,0.95],[0.55,0.95,0.75],[1,0.72,0.25],[1,0.5,0.6],[0.2,0.7,0.75],[0.98,0.95,0.4],[0.5,0.2,0.45]];
 const GRIND_RULES = ["Stop at the colour shown.","If the blue candle is lit, stop one colour EARLIER than shown."];
@@ -228,6 +232,19 @@ const FACTS = [
 ];
 const JOB_VERSIONS = [4,4,2,4,4,4,2,4,4,4];
 const VALUES = 8;
+// Whispering Words: the same tables for every potion, made from a fixed seed exactly as BrewCrew.Recipe.cs does.
+const WHISPER_SHOWN = ["BREW","BRU","BROO","WITCH","WHICH","HEX","HECKS","NEXT","SPELL","SPEL","NEWT","NUTE","BLANK","(nothing)"];
+const WHISPER_TILES = ["BREW","BRU","BROO","BROOD","WITCH","WHICH","WICH","HEX","HECKS","NEXT","SPELL","SPEL","SPILL","NEWT","NUTE","NEUT"];
+const [WHISPER_READ, WHISPER_LISTS] = (() => {
+  let st = 777 >>> 0;
+  const R = n => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n); };
+  const read = WHISPER_SHOWN.map(() => R(6));
+  const lists = WHISPER_TILES.map(() => { const l = WHISPER_TILES.map((_,i)=>i); for (let i=l.length-1;i>0;i--){ const k=R(i+1); [l[i],l[k]]=[l[k],l[i]]; } return l; });
+  return [read, lists];
+})();
+const FLICKER_WORDS = ["BREW","BROOM","CHARM","CURSE","GHOST","HEXES","MAGIC","NEWTS","OWLET","RAVEN","RUNES","SKULL","SPELL","TOADS","WANDS","WITCH"];
+const MORSE = [".-","-...","-.-.","-..",".","..-.","--.","....","..",".---","-.-",".-..","--","-.","---",".--.","--.-",".-.","...","-","..-","...-",".--","-..-","-.--","--.."];
+const WHEEL_WORDS = ["BREWS","BROOM","CHANT","CHARM","CROWN","CURSE","DEMON","DWARF","ELVES","FAIRY","FLAME","FROST","GHOST","GHOUL","GNOME","HERBS","LUNAR","MAGIC","MIRTH","NEWTS","OMENS","OWLET","RAVEN","ROBES","RUNES","SKULL","SPELL","SPOOK","STAFF","TOADS","TOMES","TROLL","WANDS","WITCH","WYRMS"];
 const PIG_NAMES = ["red","yellow","blue","white"];
 const PIGMENTS = [[0.86,0.13,0.12],[0.98,0.84,0.12],[0.12,0.32,0.86],[0.98,0.98,0.96]];
 const WATER = [0.62,0.78,0.86];
@@ -583,6 +600,63 @@ function chapterEcho(p, n){
   `<div class="rule">Each round, press the stone the table gives for that round and the number shown. Places count from the left, as the brewer sees them. A wrong stone is a mistake, and the stones forget everything - back to round 1, with new numbers.</div>`;
 }
 
+function chapterThreads(p, n){
+  const rules = {
+    3: ["If no thread is red, snip the <b>second</b>.", "Otherwise, if the last thread is white, snip the <b>last</b>.", "Otherwise, if more than one thread is blue, snip the <b>last blue</b> one.", "Otherwise, snip the <b>last</b>."],
+    4: ["If more than one thread is red and the apprentice's name has an <b>odd</b> number of letters, snip the <b>last red</b> one.", "Otherwise, if the last thread is gold and none is red, snip the <b>first</b>.", "Otherwise, if exactly one thread is blue, snip the <b>first</b>.", "Otherwise, if more than one thread is gold, snip the <b>last</b>.", "Otherwise, snip the <b>second</b>."],
+    5: ["If the last thread is black and an owl sits on the perch, snip the <b>fourth</b>.", "Otherwise, if exactly one thread is red and more than one is gold, snip the <b>first</b>.", "Otherwise, if no thread is black, snip the <b>second</b>.", "Otherwise, snip the <b>first</b>."],
+    6: ["If no thread is gold and two or more skulls watch, snip the <b>third</b>.", "Otherwise, if exactly one thread is gold and more than one is white, snip the <b>fourth</b>.", "Otherwise, if no thread is red, snip the <b>last</b>.", "Otherwise, snip the <b>fourth</b>."],
+  };
+  return head('threads', n, 'Threads', 'Three to six coloured threads - red, blue, gold, white or black - strung across a wooden frame. Touching one snips it. Count them from the <b>top</b>.') +
+    [3,4,5,6].map(k => `<div class="vbox"><div class="vtag">${k} threads</div><ol class="rules">${rules[k].map(r=>`<li>${r}</li>`).join('')}</ol></div>`).join('') +
+    `<p class="muted">The wrong thread is a mistake, and the frame is restrung.</p>`;
+}
+
+function chapterSeal(p, n){
+  return head('seal', n, 'Sigil Seal', 'A big wax seal on a stand - red, blue, white or gold - with a word pressed into it. It can be <b>tapped</b> (touched and let go at once) or <b>held</b> down.') +
+  `<ol class="rules"><li>If the seal is blue and says BOIL, <b>hold</b> it.</li><li>If it says BREW and two or more skulls watch, <b>tap</b> it.</li><li>If it is white and the red candle burns, <b>hold</b> it.</li><li>If two owls sit on the perch, <b>tap</b> it.</li><li>If it is red and says HOLD, <b>tap</b> it.</li><li>Otherwise, <b>hold</b> it.</li></ol>` +
+  `<h2>Letting go</h2><p>While it's held, a ring of light glows round the seal. Let go when the countdown on the sign above the cauldron shows this digit <b>anywhere</b>:</p>
+  <div class="ways"><div class="way"><b>blue light</b> a 4</div><div class="way"><b>gold light</b> a 5</div><div class="way"><b>any other light</b> a 1</div></div>`;
+}
+
+function chapterWhisper(p, n){
+  const pos = ['top left','top right','middle left','middle right','bottom left','bottom right'];
+  const step1 = WHISPER_SHOWN.map((w,i) => `<tr><th>${w}</th><td>${pos[WHISPER_READ[i]]}</td></tr>`).join('');
+  const step2 = WHISPER_TILES.map((w,i) => `<div class="way"><b>${w}</b> ${WHISPER_LISTS[i].map(k => WHISPER_TILES[k]).join(', ')}</div>`).join('');
+  return head('whisper', n, 'Whispering Words', 'A slate with a word on it, and six word tiles laid out in three rows of two. Three rounds.') +
+  `<h2>First</h2><p>Find the slate's word: it says which tile to <b>read</b>.</p><table class="scent">${step1}</table>
+  <h2>Then</h2><p>Find the word on that tile below. Go along its list: the first word that is on one of the six tiles is the tile to <b>press</b>.</p><div class="ways">${step2}</div>
+  <p class="muted">Words that sound alike are spelt differently - make the brewer spell them. A wrong tile is a mistake and the round starts again.</p>`;
+}
+
+function chapterFlicker(p, n){
+  const code = MORSE.map((m,i) => `<span class="mc"><b>${String.fromCharCode(65+i)}</b> ${m.replace(/\./g,'&bull;').replace(/-/g,'&#8212;')}</span>`).join('');
+  const words = FLICKER_WORDS.map((w,i) => `<tr><td>${w}</td><td><b>${i+1}</b></td></tr>`).join('');
+  return head('flicker', n, 'Flicker Code', 'A tall black candle flickers on and off - short flashes and long ones - spelling a word over and over, with a long dark pause between. A dial (with - and + stones) and a little bell.') +
+  `<div class="morse">${code}</div><table class="scent">${words}</table>
+  <div class="rule">Set the dial to the word's number and <b>ring the bell</b>. A wrong number is a mistake.</div>`;
+}
+
+function chapterKnots(p, n){
+  const combos = [];
+  const T = 'CSSSDBPSCCDPBBPD';
+  for (let k=0;k<16;k++){
+    const red = k&1, blue = k&2, bead = k&4, star = k&8;
+    const col = red && blue ? 'red and blue' : red ? 'red' : blue ? 'blue' : 'white';
+    combos.push(`<tr><td>${col}</td><td>${bead?'glows':'dark'}</td><td>${star?'yes':'-'}</td><td><b>${T[k]}</b></td></tr>`);
+  }
+  return head('knots', n, 'Knotted Threads', 'Four to six threads hang down from a frame. Each is white, red, blue, or striped red and blue; each has a bead above it (glowing or dark), and some have a little star charm below.') +
+  `<table class="scent"><tr><th>thread</th><th>bead</th><th>star</th><th></th></tr>${combos.join('')}</table>
+  <div class="ways"><div class="way"><b>C</b> snip it</div><div class="way"><b>D</b> don't snip it</div><div class="way"><b>S</b> snip it if the apprentice's name has an even number of letters</div><div class="way"><b>P</b> snip it if there is a cat in the hut</div><div class="way"><b>B</b> snip it if two or more candles burn</div></div>
+  <div class="rule">Snip every thread that must go. Snipping one that should stay is a mistake.</div>`;
+}
+
+function chapterWheels(p, n){
+  return head('words', n, 'Spell Wheels', 'Five stone wheels in a row, each showing a letter, and a little bell. Tapping a wheel turns it to its next letter; each wheel has six.') +
+  `<div class="wordlist">${WHEEL_WORDS.map(w=>`<span>${w}</span>`).join('')}</div>
+  <div class="rule">Only one of these words can be spelt with the wheels. Set it and <b>ring the bell</b>. A wrong word is a mistake.</div>`;
+}
+
 function moonSvg(age){
   const r = 18, shade = '#1b1430', lit = '#f3e6c4';
   const body = age === 0 ? `<circle cx="22" cy="22" r="${r}" fill="${shade}" stroke="#8a7fb0" stroke-width="2"/>`
@@ -611,11 +685,12 @@ const BUBBLES = `<div class="page"><div class="chapter" id="bubbles">Any time</d
   <p>Big bubbles sometimes float up out of the cauldron and drift around the hut. One that reaches the ceiling is a mistake - it has to be popped first.</p></div>`;
 
 const CHAPTERS = [
-  ['mix','Colour Mixing',chapterMix], ['chime','Crystal Chime',chapterChime], ['grind','Grinding',chapterGrind],
-  ['echo','Echo Stones',chapterEcho], ['heat','Heat Keeper',chapterHeat], ['lock','Lock Box',chapterLock], ['maze','Mirror Maze',chapterMaze],
-  ['runes','Rune Stones',chapterRunes], ['scent','Scent Test',chapterScent], ['shelf','Shelf Pick',chapterShelf],
-  ['stir','Stirring Pattern',chapterStir],
+  ['mix','Colour Mixing',chapterMix], ['chime','Crystal Chime',chapterChime], ['grind','Grinding',chapterGrind], ['knots','Knotted Threads',chapterKnots],
+  ['echo','Echo Stones',chapterEcho], ['flicker','Flicker Code',chapterFlicker], ['heat','Heat Keeper',chapterHeat], ['lock','Lock Box',chapterLock], ['maze','Mirror Maze',chapterMaze],
+  ['runes','Rune Stones',chapterRunes], ['scent','Scent Test',chapterScent], ['shelf','Shelf Pick',chapterShelf], ['seal','Sigil Seal',chapterSeal], ['words','Spell Wheels',chapterWheels],
+  ['stir','Stirring Pattern',chapterStir], ['threads','Threads',chapterThreads], ['whisper','Whispering Words',chapterWhisper],
 ];
+CHAPTERS.sort((x,y) => x[1].localeCompare(y[1]));   // alphabetical, like a proper spellbook
 
 // ------------------------------------------------------------------ screens
 const $ = id => document.getElementById(id);
@@ -664,7 +739,7 @@ function openCode(code){
   $('main').innerHTML =
     `<div class="level">Level ${p.level} &middot; ${LEVEL_NAMES[p.level-1]}</div>
      <div class="page intro"><div class="chapter">Read this first</div><h1>The Spellbook</h1>
-     <p>Every job has its own station round the brewer, with a badge floating over it - and on each badge, a riddle. Only the brewer can read the badges: work out from their riddle which chapter a station is. They can do the jobs in any order. </p>
+     <p>Every job has its own station round the brewer, with a badge floating over it - and on each badge, a riddle. When there are more jobs than stations, finished stations quietly turn into new ones - keep an eye out. Only the brewer can read the badges: work out from their riddle which chapter a station is. They can do the jobs in any order. </p>
      <p>Each chapter has <b>ways</b> to do its job, and a <b>spell</b> that counts things in the hut to say which way. The lore of the hut, just below, says how to count them.</p>
      <p class="muted">Three mistakes and the potion explodes.</p></div>` +
     chapterLore(p) + BUBBLES + CHAPTERS.map(([id,title,f],i) => `<div class="page">${f(p, i+1)}</div>`).join('');
