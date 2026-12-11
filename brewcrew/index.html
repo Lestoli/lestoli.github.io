@@ -467,7 +467,7 @@ function openCode(code){
   $('main').innerHTML =
     `<div class="level">Level ${p.level} &middot; ${LEVEL_NAMES[p.level-1]}</div>
      <div class="page intro"><div class="chapter">Read this first</div><h1>The Spellbook</h1>
-     <p>The brewer will tell you what's in front of them. Find the chapter that matches - they're in alphabetical order - and talk them through it. A potion can need several chapters, one after another.</p>
+     <p>Everything set out around the brewer's cauldron is a job. They can do the jobs in <b>any order</b> - as they start one, they describe what they see, and you find the chapter that matches (they're in alphabetical order) and talk them through it.</p>
      <p class="muted">Three mistakes and the potion explodes. Ask about the candles (red, green, blue) and the apprentice's name on the scroll whenever a rule needs them.</p></div>` +
     BUBBLES + book.map((f,i) => `<div class="page">${f(p, i+1)}</div>`).join('');
   window.scrollTo(0,0);
