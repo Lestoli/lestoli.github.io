@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1430">
+<title>Brew Crew - Spellbook</title>
+<style>
+  :root { --ink:#2b1a0e; --paper:#f3e6c4; --paper2:#e9d6a8; --night:#1b1430; --gold:#c9963c; --violet:#8a5cf6; --green:#3f9d4a; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--night); color:var(--ink); font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; -webkit-text-size-adjust:100%; }
+  body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); min-height:100vh; }
+  header { position:sticky; top:0; z-index:5; background:linear-gradient(#241a40,#1b1430); color:#f6ecff; padding:10px 14px; border-bottom:2px solid var(--gold); display:flex; align-items:center; gap:10px; }
+  header .title { font-weight:700; letter-spacing:.12em; font-size:13px; color:#d9c3ff; }
+  header .spacer { flex:1; }
+  header .code { font: 700 22px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:.15em; color:#fff; }
+  header button { background:#ffffff18; color:#e9dcff; border:1px solid #ffffff40; border-radius:8px; padding:6px 10px; font: 600 13px sans-serif; }
+  main { padding:14px; max-width:680px; margin:0 auto; }
+  .page { background: radial-gradient(ellipse at 30% 0%, var(--paper), var(--paper2)); border-radius:14px; padding:18px 16px 20px; box-shadow: 0 8px 30px #0008, inset 0 0 40px #b8935a55; margin-bottom:16px; }
+  .chapter { font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:#7a5524; font-weight:700; }
+  h1 { margin:4px 0 10px; font-size:28px; font-style:italic; color:#3a1f0b; }
+  h2 { margin:16px 0 6px; font-size:18px; color:#3a1f0b; }
+  p { margin:6px 0; font-size:16px; line-height:1.4; }
+  .rule { background:#fff6dc; border-left:4px solid var(--violet); padding:10px 12px; border-radius:6px; font-size:16px; margin:10px 0; }
+  .rule b { color:#5b2fc4; }
+  .ask { color:#5b2fc4; font-weight:700; }
+  .swatches { display:flex; gap:12px; margin:10px 0; }
+  .sw { flex:1; text-align:center; font-size:13px; font-weight:700; color:#6b4a22; }
+  .sw div { height:84px; border-radius:12px; border:3px solid #3a1f0b33; margin-bottom:6px; box-shadow: inset 0 -8px 18px #0003; }
+  .grad { height:22px; border-radius:11px; margin:6px 0 2px; border:2px solid #3a1f0b22; }
+  .gradlbl { display:flex; justify-content:space-between; font-size:12px; color:#6b4a22; }
+  .arrows { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 22px; }
+  .arrow { width:64px; height:64px; border-radius:50%; background:#fff6dc; border:3px solid #3a1f0b; display:flex; align-items:center; justify-content:center; font-size:38px; position:relative; }
+  .arrow small { position:absolute; bottom:-18px; font-size:11px; color:#6b4a22; white-space:nowrap; font-family:sans-serif; }
+  .target { height:110px; border-radius:16px; border:3px solid #3a1f0b33; box-shadow: inset 0 -10px 24px #0003; margin:8px 0; }
+  .drops { font-size:22px; font-weight:700; text-align:center; margin:6px 0 10px; }
+  table.chart { width:100%; border-collapse:separate; border-spacing:6px; }
+  table.chart td { text-align:center; font-size:11px; color:#6b4a22; vertical-align:top; font-family:sans-serif; }
+  table.chart td div { height:38px; border-radius:8px; border:2px solid #3a1f0b22; margin-bottom:3px; }
+  .pig { display:inline-block; width:14px; height:14px; border-radius:50%; vertical-align:-2px; border:1px solid #0003; }
+  details { margin-top:6px; } summary { cursor:pointer; font-weight:700; color:#5b2fc4; }
+  .muted { color:#7a6040; font-size:14px; }
+  .entry { text-align:center; padding-top:30px; }
+  .entry h1 { color:#f3e6c4; font-size:36px; margin-bottom:4px; }
+  .entry p { color:#cbb9ea; }
+  .entry input { font: 700 44px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:.3em; text-transform:uppercase; text-align:center; width:260px; max-width:90%; padding:12px 8px 12px 20px; border-radius:14px; border:3px solid var(--gold); background:var(--paper); color:var(--ink); margin:18px 0 10px; }
+  .entry button { font: 700 20px sans-serif; padding:12px 30px; border-radius:12px; border:0; background:var(--violet); color:#fff; }
+  .err { color:#ff8a7a; font: 600 14px sans-serif; min-height:20px; margin-top:8px; }
+  .how { max-width:520px; margin:30px auto 0; text-align:left; }
+  .tabs { display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap; }
+  .tabs a { flex:1; text-align:center; text-decoration:none; background:#ffffff14; color:#e9dcff; border:1px solid #ffffff30; border-radius:10px; padding:8px 6px; font: 700 13px sans-serif; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">BREW CREW · SPELLBOOK</div>
+  <div class="spacer"></div>
+  <div class="code" id="codeShown"></div>
+  <button id="newCode" style="display:none">New code</button>
+</header>
+<main id="main"></main>
+
+<script>
+// ============================================================================================================
+//  The potion, made from its 4-letter code. This is a copy of BrewCrew.Recipe.cs in the Unity game - the two must
+//  ask for the same random numbers in the same order and use the same tables, or the recipes won't match.
+// ============================================================================================================
+const LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
+const NAMES = ["Bramble","Nimblewick","Puddlefoot","Hazel","Mossbottom","Tilly","Fennick","Juniper","Quill","Pepperell","Wobbleton","Sprig","Toffee","Bellamy","Marrow","Pip"];
+const POUR_PAIRS = [
+  [[0.15,0.25,0.85],[1,0.45,0.75]],
+  [[0.1,0.6,0.3],[1,0.9,0.25]],
+  [[0.45,0.15,0.7],[0.25,0.95,0.85]],
+  [[0.85,0.2,0.15],[1,0.95,0.7]],
+  [[0.2,0.2,0.3],[0.4,1,0.5]],
+];
+const STIR_RULES = [
+  "If two or more candles are lit, stir every arrow the OTHER way.",
+  "If the red candle is lit, do the arrows backwards (last one first).",
+  "If the apprentice's name is longer than 6 letters, skip the first arrow.",
+  "If the blue candle is NOT lit, swap the 2nd and 3rd arrows.",
+];
+const STIR_COLOURS = 4;
+const PIG_NAMES = ["red","yellow","blue","white"];
+const PIGMENTS = [[0.86,0.13,0.12],[0.98,0.84,0.12],[0.12,0.32,0.86],[0.98,0.98,0.96]];
+const WATER = [0.62,0.78,0.86];
+
+function seedOf(code){ let s=0; for (const ch of code.toUpperCase()){ const i=LETTERS.indexOf(ch); s = s*LETTERS.length + (i<0?0:i); } return s; }
+
+function makePotion(code){
+  let state = (Math.imul(seedOf(code), 2654435761|0) + 12345) >>> 0;
+  const next = () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const R = n => Math.floor(next() * n);
+  const p = { code: code.toUpperCase() };
+  p.nameIndex = R(NAMES.length);
+  p.candles = [0,1,2].map(() => R(2) === 1);
+  p.order = [0,1,2];
+  for (let i=2;i>0;i--){ const j=R(i+1); [p.order[i],p.order[j]]=[p.order[j],p.order[i]]; }
+  p.pourPair = R(POUR_PAIRS.length);
+  p.pourTarget = 35 + R(51);
+  const gap = (20 + R(11)) * (R(2) === 0 ? -1 : 1);
+  p.pourDecoy = p.pourTarget + gap;
+  if (p.pourDecoy < 10 || p.pourDecoy > 97) p.pourDecoy = p.pourTarget - gap;
+  p.arrows = [];
+  let all = true, none = true;
+  for (let i=0;i<4;i++){ p.arrows[i] = R(2) === 1; all = all && p.arrows[i]; none = none && !p.arrows[i]; }
+  if (all || none){ const k = R(4); p.arrows[k] = !p.arrows[k]; }
+  p.stirRule = R(STIR_RULES.length);
+  p.stirColour = R(STIR_COLOURS);
+  for (let tries=0; tries<50; tries++){
+    p.recipe = [0,0,0,0];
+    p.mixTotal = 3 + R(3);
+    const kinds = R(10) < 6 ? 2 : 3;
+    const pick = [0,1,2,3];
+    for (let i=3;i>0;i--){ const j=R(i+1); [pick[i],pick[j]]=[pick[j],pick[i]]; }
+    for (let k=0;k<kinds;k++) p.recipe[pick[k]] = 1;
+    for (let left = p.mixTotal - kinds; left > 0; left--) p.recipe[pick[R(kinds)]]++;
+    if (p.recipe[0]+p.recipe[1]+p.recipe[2] > 0 && p.recipe[3] <= Math.floor(p.mixTotal/2)) break;
+  }
+  return p;
+}
+
+// ------------------------------------------------------------------ colours
+const hex = c => '#' + c.map(v => Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('');
+const lerp = (a,b,t) => a.map((v,i) => v + (b[i]-v)*t);
+function mix(counts){   // the same paint-like mixing the cauldron uses
+  const tot = counts.reduce((a,b)=>a+b,0); if (!tot) return hex(WATER);
+  const acc=[0,0,0];
+  counts.forEach((n,i)=>{ if(!n) return; for(let k=0;k<3;k++) acc[k] += n/tot*Math.log(Math.max(0.02,PIGMENTS[i][k])); });
+  return hex(acc.map(Math.exp));
+}
+const hasDouble = s => { s=s.toLowerCase(); for (let i=1;i<s.length;i++) if (s[i]===s[i-1]) return true; return false; };
+
+// ------------------------------------------------------------------ the chapters
+function chapterPour(p, n){
+  const [a,b] = POUR_PAIRS[p.pourPair];
+  // which side the right answer is on depends on the apprentice's name - the readers have to ask
+  const targetLeft = hasDouble(NAMES[p.nameIndex]);
+  const L = targetLeft ? p.pourTarget : p.pourDecoy, Rr = targetLeft ? p.pourDecoy : p.pourTarget;
+  return `<div class="chapter" id="pour">Step ${n} of 3</div>
+  <h1>The Perfect Pour</h1>
+  <p>The brewer tips a flask into the cauldron. As they pour, the potion slowly changes colour:</p>
+  <div class="grad" style="background:linear-gradient(90deg, ${hex(a)}, ${hex(b)})"></div>
+  <div class="gradlbl"><span>starts like this</span><span>ends like this</span></div>
+  <p>They must <b>ring the bell</b> the moment it matches the right swatch:</p>
+  <div class="swatches"><div class="sw"><div style="background:${hex(lerp(a,b,L/100))}"></div>LEFT</div><div class="sw"><div style="background:${hex(lerp(a,b,Rr/100))}"></div>RIGHT</div></div>
+  <div class="rule">If the <b>apprentice's name</b> on the scroll has a <b>double letter</b> (like "ll", "pp" or "bb"), stop at the <b>LEFT</b> swatch. Otherwise stop at the <b>RIGHT</b> one.</div>
+  <p class="muted">Ask the brewer: <span class="ask">"What's the name on the scroll?"</span> and <span class="ask">"What colour is it now?"</span> Too early or too late is a mistake (the potion fizzles back to the start).</p>`;
+}
+
+function chapterStir(p, n){
+  const arrows = p.arrows.map(cw => `<div class="arrow"><span>${cw?'&#8635;':'&#8634;'}</span><small>${cw?'clockwise':'anticlockwise'}</small></div>`).join('');
+  return `<div class="chapter" id="stir">Step ${n} of 3</div>
+  <h1>Stirring Pattern</h1>
+  <p>The brewer stirs with their hand: one full circle round the cauldron is one arrow. Clockwise is as you look <b>down</b> into the cauldron.</p>
+  <div class="arrows">${arrows}</div>
+  <div class="rule">${STIR_RULES[p.stirRule].replace(/(OTHER|backwards|skip|swap|NOT)/g,'<b>$1</b>')}</div>
+  <p class="muted">The rule may change the arrows - work out the real order first, then call them out one at a time. A green light appears on the cauldron's rim for each one they get right. A wrong way round is a mistake and starts the pattern over.</p>
+  <p class="muted">Ask: <span class="ask">"Which candles are lit?"</span> (red, green and blue, on the stool) or <span class="ask">"What's the name on the scroll?"</span></p>`;
+}
+
+function chapterMix(p, n){
+  const dot = i => `<span class="pig" style="background:${hex(PIGMENTS[i])}"></span> ${PIG_NAMES[i]}`;
+  let rows = '';
+  for (let a=0;a<4;a++) for (let b=a+1;b<4;b++){
+    const cell = (x,y) => { const c=[0,0,0,0]; c[a]=x; c[b]=y; return `<td><div style="background:${mix(c)}"></div>${x} ${PIG_NAMES[a]}<br>${y} ${PIG_NAMES[b]}</td>`; };
+    rows += `<tr>${cell(2,1)}${cell(1,1)}${cell(1,2)}</tr>`;
+  }
+  return `<div class="chapter" id="mix">Step ${n} of 3</div>
+  <h1>Colour Mixing</h1>
+  <p>The brewer taps bottles to drip pigment into the cauldron: ${[0,1,2,3].map(dot).join(', ')}.</p>
+  <div class="target" style="background:${mix(p.recipe)}"></div>
+  <div class="drops">Exactly ${p.mixTotal} drops</div>
+  <div class="rule">Work out the recipe and tell them which drops to add, then they <b>ring the bell</b>. If it goes wrong, they tap the <b>grey stone</b> to tip it all out and start again.</div>
+  <details open><summary>Mixing chart</summary>
+  <table class="chart">${rows}</table>
+  <p class="muted">White makes any colour paler. More of one bottle pulls the colour towards it.</p></details>`;
+}
+
+const BUBBLES = `<div class="page"><div class="chapter">All the time</div><h1>Escaping Bubbles</h1>
+  <p>Every so often a big bubble floats up out of the cauldron and drifts around the room. If you see the brewer looking around - or they mention one - tell them to <b>pop it</b> before it reaches the ceiling. An escaped bubble is a mistake.</p></div>`;
+
+// ------------------------------------------------------------------ screens
+const $ = id => document.getElementById(id);
+
+function showEntry(err){
+  $('codeShown').textContent = '';
+  $('newCode').style.display = 'none';
+  $('main').innerHTML = `<div class="entry">
+    <h1>&#129514; Brew Crew</h1>
+    <p>Type the 4-letter code shown in the headset</p>
+    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+    <div><button id="go">Open the spellbook</button></div>
+    <div class="err">${err||''}</div>
+    <div class="page how"><div class="chapter">How to play</div><h1>You're the spellbook</h1>
+    <p>One player wears the headset and brews at the cauldron. <b>They can see the potion but don't know the recipe.</b></p>
+    <p>You have the recipe - but you can't see the potion. Ask them what they see, and talk them through it before the time runs out. Three mistakes and it goes <b>BOOM</b>.</p>
+    <h2>Things only the brewer can see</h2>
+    <p>&#128367; Three candles - <b>red, green, blue</b> - lit or not.<br>&#128220; The <b>apprentice's name</b> on the scroll.<br>&#127752; The <b>colour</b> of the potion.<br>&#129747; <b>Bubbles</b> escaping.</p></div>
+  </div>`;
+  const inp = $('code');
+  inp.focus();
+  const go = () => openCode(inp.value);
+  $('go').onclick = go;
+  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  inp.oninput = () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z]/g,''); if (inp.value.length === 4) go(); };
+}
+
+function openCode(code){
+  code = (code||'').toUpperCase().replace(/[^A-Z]/g,'');
+  if (code.length !== 4 || [...code].some(c => LETTERS.indexOf(c) < 0)) { showEntry('That\'s not a spellbook code - check the headset (codes only use consonants).'); return; }
+  history.replaceState(null, '', '?code=' + code);
+  const p = makePotion(code);
+  $('codeShown').textContent = code;
+  $('newCode').style.display = '';
+  const titles = ['Pour','Stir','Mix'], ids = ['pour','stir','mix'];
+  const chapters = p.order.map((o,i) => (o===0?chapterPour:o===1?chapterStir:chapterMix)(p, i+1));
+  $('main').innerHTML =
+    `<div class="tabs">${p.order.map((o,i)=>`<a href="#${ids[o]}">${i+1}. ${titles[o]}</a>`).join('')}</div>` +
+    chapters.map(c => `<div class="page">${c}</div>`).join('') + BUBBLES;
+  window.scrollTo(0,0);
+}
+
+$('newCode').onclick = () => { history.replaceState(null,'',location.pathname); showEntry(); };
+const q = new URLSearchParams(location.search).get('code');
+if (q) openCode(q); else showEntry();
+</script>
+</body>
+</html>
