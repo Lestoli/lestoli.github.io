@@ -155,8 +155,8 @@ const LEVEL_STEPS = [[1,2,6],[2,6,7],[1,7,3],[3,6,4],[4,2,8],[8,1,5],[5,7,9],[9,
 const LEVEL_STIR_LEN = [4,4,4,4,4,4,5,5,5,5,6,6,6,6,6,6,6,6,6,6];
 const LEVEL_MIX_HARD = [false,false,false,false,false,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true];
 const LEVEL_NAMES = ["Swirl Syrup","Rainbow Brew","Dusty Draught","Bubble Broth","Rune Water","Pantry Punch","Fire Tea","Treasure Tonic","Sniffle Soup","Thread Tea","Sealing Wax","Whisperwine","Candle Cordial","Knotty Nectar","Word of Power","Dragon Stew","Wizard's Wish","Storm Draught","Moonlit Mead","The Grand Elixir"];
-const GRIND_NAMES = ["grey","lilac","mint","amber","rose","teal","lemon","plum"];
-const GRIND_PALETTE = [[0.6,0.6,0.62],[0.75,0.6,0.95],[0.55,0.95,0.75],[1,0.72,0.25],[1,0.5,0.6],[0.2,0.7,0.75],[0.98,0.95,0.4],[0.5,0.2,0.45]];
+const GRIND_NAMES = ["white","black","red","orange","yellow","green","blue","purple"];
+const GRIND_PALETTE = [[0.95,0.95,0.93],[0.08,0.08,0.09],[0.9,0.1,0.1],[1,0.5,0.05],[1,0.92,0.1],[0.1,0.75,0.2],[0.1,0.3,0.95],[0.55,0.1,0.75]];
 const GRIND_RULES = ["Stop at the colour shown.","If the blue candle is lit, stop one colour EARLIER than shown."];
 const DIAL_GLYPH = [12,14,15,2,6,1];
 const DIAL_NAMES = ["moon","star","eye","trident","diamond","triangle"];
@@ -444,7 +444,7 @@ const VALUE_RIDDLES = [
   ["the rank of the seeing-glass's light", "the crystal ball's rank", "the rank the orb's glow holds"],
   ["every letter of the apprentice's name", "the letters on the scroll", "the apprentice's name, letter by letter"],
   ["the rank of the whiskered familiar's coat", "the cat's coat, by its rank", "the rank of the one with nine lives"],
-  ["the feathered familiars on the perch", "each owl that watches", "the owls that keep the night"],
+  ["the feathered familiars on the beam", "each owl that watches", "the owls that keep the night"],
   ["the scars the potion already bears", "each mistake made so far", "the wounds the brew has suffered"],
 ];
 const NUMW = ['no','one','two','three'];
@@ -533,7 +533,7 @@ function chapterGrind(p, n){
 
 const SHELF_RULES_B = [
   "If there are exactly two yellow jars, take the yellow jar furthest LEFT.",
-  "If the middle jar has a moon and an owl sits on the perch, take the LAST jar.",
+  "If the middle jar has a moon and an owl watches from the beam, take the LAST jar.",
   "If no jar has a trident, take the MIDDLE jar.",
   "If the first jar is green, take the LAST jar.",
   "If more than one jar has a star, take the star jar furthest RIGHT.",
@@ -604,7 +604,7 @@ function chapterThreads(p, n){
   const rules = {
     3: ["If no thread is red, snip the <b>second</b>.", "Otherwise, if the last thread is white, snip the <b>last</b>.", "Otherwise, if more than one thread is blue, snip the <b>last blue</b> one.", "Otherwise, snip the <b>last</b>."],
     4: ["If more than one thread is red and the apprentice's name has an <b>odd</b> number of letters, snip the <b>last red</b> one.", "Otherwise, if the last thread is gold and none is red, snip the <b>first</b>.", "Otherwise, if exactly one thread is blue, snip the <b>first</b>.", "Otherwise, if more than one thread is gold, snip the <b>last</b>.", "Otherwise, snip the <b>second</b>."],
-    5: ["If the last thread is black and an owl sits on the perch, snip the <b>fourth</b>.", "Otherwise, if exactly one thread is red and more than one is gold, snip the <b>first</b>.", "Otherwise, if no thread is black, snip the <b>second</b>.", "Otherwise, snip the <b>first</b>."],
+    5: ["If the last thread is black and an owl watches from the beam, snip the <b>fourth</b>.", "Otherwise, if exactly one thread is red and more than one is gold, snip the <b>first</b>.", "Otherwise, if no thread is black, snip the <b>second</b>.", "Otherwise, snip the <b>first</b>."],
     6: ["If no thread is gold and two or more skulls watch, snip the <b>third</b>.", "Otherwise, if exactly one thread is gold and more than one is white, snip the <b>fourth</b>.", "Otherwise, if no thread is red, snip the <b>last</b>.", "Otherwise, snip the <b>fourth</b>."],
   };
   return head('threads', n, 'Threads', 'Three to six coloured threads - red, blue, gold, white or black - strung across a wooden frame. Touching one snips it. Count them from the <b>top</b>.') +
@@ -614,7 +614,7 @@ function chapterThreads(p, n){
 
 function chapterSeal(p, n){
   return head('seal', n, 'Sigil Seal', 'A big wax seal on a stand - red, blue, white or gold - with a word pressed into it. It can be <b>tapped</b> (touched and let go at once) or <b>held</b> down.') +
-  `<ol class="rules"><li>If the seal is blue and says BOIL, <b>hold</b> it.</li><li>If it says BREW and two or more skulls watch, <b>tap</b> it.</li><li>If it is white and the red candle burns, <b>hold</b> it.</li><li>If two owls sit on the perch, <b>tap</b> it.</li><li>If it is red and says HOLD, <b>tap</b> it.</li><li>Otherwise, <b>hold</b> it.</li></ol>` +
+  `<ol class="rules"><li>If the seal is blue and says BOIL, <b>hold</b> it.</li><li>If it says BREW and two or more skulls watch, <b>tap</b> it.</li><li>If it is white and the red candle burns, <b>hold</b> it.</li><li>If two owls watch from the beam, <b>tap</b> it.</li><li>If it is red and says HOLD, <b>tap</b> it.</li><li>Otherwise, <b>hold</b> it.</li></ol>` +
   `<h2>Letting go</h2><p>While it's held, a ring of light glows round the seal. Let go when the countdown on the sign above the cauldron shows this digit <b>anywhere</b>:</p>
   <div class="ways"><div class="way"><b>blue light</b> a 4</div><div class="way"><b>gold light</b> a 5</div><div class="way"><b>any other light</b> a 1</div></div>`;
 }
@@ -665,7 +665,7 @@ function moonSvg(age){
     : `<circle cx="22" cy="22" r="${r}" fill="${lit}" stroke="#c9963c" stroke-width="2"/><circle cx="${22-r*0.32}" cy="22" r="${r*1.02}" fill="${shade}"/>`;
   return `<svg width="44" height="44" viewBox="0 0 44 44">${body}</svg>`;
 }
-const BALL_HEX = ['#4d8cff','#4dff73','#b35cff','#ff4040'];
+const BALL_HEX = ['#1a59ff','#1ad933','#8c1ad9','#f21a1a'];
 const BALL_NAMES = ['blue','green','purple','red'];
 const COAT_NAMES = ['','black','white','ginger'];
 function chapterLore(p){
