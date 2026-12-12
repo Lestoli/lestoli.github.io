@@ -105,6 +105,9 @@
   .ways { margin:10px 0; }
   .way { background:#fff6dc; border-radius:8px; padding:7px 10px; margin:6px 0; font-size:15px; }
   .way b { color:#7a5524; font-family:sans-serif; font-size:13px; letter-spacing:.06em; margin-right:6px; }
+  ol.adds { padding-left:28px; margin:10px 0 4px; }
+  ol.adds li { margin:7px 0; font-size:17px; }
+  ol.adds .pig { vertical-align:-3px; margin-right:6px; }
   .lorerow { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 4px; }
   .lore1 { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:58px; background:#fff6dc; border-radius:10px; padding:8px 6px; }
   .lore1 b { font:800 18px sans-serif; color:#3a1f0b; }
@@ -389,6 +392,8 @@ function makePotion(code){
   }
   p.order = LEVEL_STEPS[L].slice();
   for (let i=p.order.length-1;i>0;i--){ const j=R(i+1); [p.order[i],p.order[j]]=[p.order[j],p.order[i]]; }
+  p.addOrder = []; for (let i=0;i<16;i++) p.addOrder.push(2+i);
+  for (let i=15;i>0;i--){ const j=R(i+1); [p.addOrder[i],p.addOrder[j]]=[p.addOrder[j],p.addOrder[i]]; }
   return p;
 }
 
@@ -681,6 +686,24 @@ function chapterLore(p){
   <h2>The potion's scars</h2><p>Each mistake leaves a scar. A spell that counts scars changes after every mistake - and that job must begin again.</p></div>`;
 }
 
+// each job's ingredient, by job id (the same names as on the badges in the headset), with how it looks
+const INGREDIENTS = {
+  2:['Colour Flask','a little round flask','#d866d8'], 3:['Rune Shard','a chip of stone with a glowing mark','#4dd8ff'], 4:['Ember','a glowing orange coal','#ff7a1a'],
+  5:['Bottled Cloud','a jar with a white cloud in it','#e8eaff'], 6:['Powder Pouch','a tied cloth pouch','#b3804d'], 7:['Herb Bundle','green sprigs tied together','#4dcc40'],
+  8:['Golden Key','a golden key','#ffcc33'], 9:['Firefly Jar','a jar with a firefly in it','#d9ff4d'], 10:['Singing Crystal','a pink crystal','#ff59bf'],
+  11:['Moonstone','a pale glowing stone','#c0d8ff'], 12:['Silk Spool','a spool of violet silk','#994dff'], 13:['Wax Seal','a red wax seal','#d91a1f'],
+  14:['Seashell','a pink spiral shell','#ffb399'], 15:['Candle Stub','a short lit candle','#fff2cc'], 16:['Charm Bead','a big blue bead','#2666ff'],
+  17:['Spell Scroll','a rolled-up scroll','#f0e0b0'],
+};
+function chapterCauldron(p){
+  const rows = p.addOrder.map((j,i) => { const [n,look,c] = INGREDIENTS[j];
+    return `<li><span class="pig" style="background:${c}"></span><b>${n}</b> <small class="muted">- ${look}</small></li>`; }).join('');
+  return `<div class="page"><div class="chapter" id="cauldron">The cauldron</div><h1>Into the Cauldron</h1>
+  <p>Every job, once it's done, gives the brewer an <b>ingredient</b>. They must go into the cauldron <b>in this order</b>. Skip any this potion doesn't need - but one dropped in too soon is a mistake (it hops back out).</p>
+  <p class="muted">Each job's badge in the headset says which ingredient it gives - so ask what's still to come before anything goes in.</p>
+  <ol class="adds">${rows}</ol></div>`;
+}
+
 const BUBBLES = `<div class="page"><div class="chapter" id="bubbles">Any time</div><h1>Escaping Bubbles</h1>
   <p>Big bubbles sometimes float up out of the cauldron and drift around the hut. One that reaches the ceiling is a mistake - it has to be popped first.</p></div>`;
 
@@ -707,7 +730,7 @@ function showEntry(err){
     <div class="page how"><div class="chapter">How to play</div><h1>You're the spellbook</h1>
     <p>One player wears the headset and brews at the cauldron. <b>They can see the potion but don't know the recipe.</b></p>
     <p>You have the recipe - but you can't see the potion. Ask them what they see, and talk them through it before the time runs out. Three mistakes and it goes <b>BOOM</b>.</p>
-    <p>Find the chapter for the station they're at. Every chapter has a spell written in riddles about things in the hut that only the brewer can see.</p></div>
+    <p>Find the chapter for the job they're at, and tell them the order the ingredients go into the cauldron. Every chapter has a spell written in riddles about things in the hut that only the brewer can see.</p></div>
   </div>`;
   const inp = $('code');
   inp.focus();
@@ -728,7 +751,7 @@ function openCode(code){
   // the whole book, every time, in the same order: the reader has to work out which chapter the brewer is at
   $('nav').innerHTML = `<div class="navhead">Chapters</div>` +
     CHAPTERS.map(([id,title]) => `<a href="#${id}" data-id="${id}">${title}</a>`).join('') +
-    `<a href="#lore" data-id="lore" class="small">Lore of the hut</a><a href="#bubbles" data-id="bubbles" class="small">Escaping Bubbles</a><a href="#top" data-id="top" class="small">Back to the top</a>`;
+    `<a href="#cauldron" data-id="cauldron" class="small">Into the Cauldron</a><a href="#lore" data-id="lore" class="small">Lore of the hut</a><a href="#bubbles" data-id="bubbles" class="small">Escaping Bubbles</a><a href="#top" data-id="top" class="small">Back to the top</a>`;
   $('nav').querySelectorAll('a').forEach(a => a.onclick = e => {
     e.preventDefault();
     const id = a.dataset.id;
@@ -739,10 +762,11 @@ function openCode(code){
   $('main').innerHTML =
     `<div class="level">Level ${p.level} &middot; ${LEVEL_NAMES[p.level-1]}</div>
      <div class="page intro"><div class="chapter">Read this first</div><h1>The Spellbook</h1>
-     <p>Every job has its own station round the brewer, with a badge floating over it - and on each badge, a riddle. When there are more jobs than stations, finished stations quietly turn into new ones - keep an eye out. Only the brewer can read the badges: work out from their riddle which chapter a station is. They can do the jobs in any order. </p>
+     <p>The brewer stands at the cauldron inside a round desk. Every job has its own place on the desk, with a badge floating over it - and on each badge, a riddle. Its loose bits (bottles, a pestle...) may be anywhere on the desk. When there are more jobs than places, finished ones quietly turn into new ones - keep an eye out. Only the brewer can read the badges: work out from their riddle which chapter a job is. They can do the jobs in any order.</p>
+     <p>Each job done gives an <b>ingredient</b> - and they go into the cauldron in the order on the next page.</p>
      <p>Each chapter has <b>ways</b> to do its job, and a <b>spell</b> that counts things in the hut to say which way. The lore of the hut, just below, says how to count them.</p>
      <p class="muted">Three mistakes and the potion explodes.</p></div>` +
-    chapterLore(p) + BUBBLES + CHAPTERS.map(([id,title,f],i) => `<div class="page">${f(p, i+1)}</div>`).join('');
+    chapterCauldron(p) + chapterLore(p) + BUBBLES + CHAPTERS.map(([id,title,f],i) => `<div class="page">${f(p, i+1)}</div>`).join('');
   window.scrollTo(0,0);
 }
 
