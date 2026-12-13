@@ -453,15 +453,16 @@ const VALUE_RIDDLES = [
   ["the scars the potion already bears", "each mistake made so far", "the wounds the brew has suffered"],
 ];
 const NUMW = ['no','one','two','three'];
-/// The spell: start at the first way, step along once for each of two counted things (and a few more), round again
-/// past the end - or for two ways, even or odd.
+/// The spell: add up two counted things (and a few more), take away fours; what is left picks the way
+/// - or for two ways, even or odd.
 function spell(p, job, what){
   const [a,b,c] = p.spell[job-1], K = JOB_VERSIONS[job-1];
   const R = pageRng(seedOf(p.code) * 131 + job * 7919);
   const say = f => `<i>${VALUE_RIDDLES[f][R(VALUE_RIDDLES[f].length)]}</i>`;
   const pick = a => a[R(a.length)];
   if (K === 2) return `<div class="tree riddle"><div class="treehead">The spell</div><p>${pick(['Count','Reckon up','Tally'])} ${say(a)} and ${say(b)} together${c ? ', and one more besides' : ''}. ${pick(['An even count','If the tally is even, it','Even'])} ${pick(['keeps','means','calls for'])} the first ${what}; ${pick(['an odd count','odd','if odd, it'])} ${pick(['the second','calls for the second','means the second'])}.</p></div>`;
-  return `<div class="tree riddle"><div class="treehead">The spell</div><p>${pick(['Begin at','Start from','Stand at'])} ${what} I. ${pick(['Step along','Move on','Walk forward'])} once for ${say(a)}, and once for ${say(b)}${c ? `, then ${NUMW[c]} step${c>1?'s':''} more` : ''}. ${pick(['Past IV, carry on from I again.','After IV comes I once more.','Beyond IV, begin again at I.'])}</p></div>`;
+  // (same reckoning as before: the count, with four taken away as often as it goes, names the choice)
+  return `<div class="tree riddle"><div class="treehead">The spell</div><p>${pick(['Count','Reckon up','Tally'])} ${say(a)} and ${say(b)} together${c ? `, and add ${NUMW[c]}` : ''}. ${pick(['Take away four as often as you can','Remove fours until fewer than four remain','Set aside every four'])}; ${pick(['what is left','what remains','the remainder'])} names the ${what}:</p><p class="muted">0 &rarr; ${what} I &nbsp; 1 &rarr; ${what} II &nbsp; 2 &rarr; ${what} III &nbsp; 3 &rarr; ${what} IV</p></div>`;
 }
 const ways = (label, list) => list.map((t,i) => `<div class="way"><b>${label} ${ROMAN[i]}</b> ${t}</div>`).join('');
 
