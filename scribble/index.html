@@ -2442,7 +2442,7 @@ const mkPeer=id=>{const o=local?{host:'localhost',port:+local,path:'/',secure:fa
 /* ---------- backup route ----------
    When a network blocks direct phone-to-TV links, messages go through a public MQTT relay over a normal secure web connection.
    Tiny MQTT 3.1.1 client: connect, subscribe, publish (QoS 0), ping. */
-const RELAYS=local?(q.get('mq')?['ws://localhost:'+(+q.get('mq'))]:[]):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const RELAYS=local?(q.get('mq')?['ws://localhost:'+(+q.get('mq'))]:[]):['wss://mqtt.eclipseprojects.io/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const cid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
 function mqtt(url,sub,onmsg,onup){
   const E=new TextEncoder(),D=new TextDecoder();let ws,up=false,shut=false,buf=new Uint8Array(0),ka;
@@ -2551,7 +2551,7 @@ function home(msg=''){
    <input id="jn" aria-label="Your name" placeholder="Your name" maxlength="14" autocomplete="off" value="${esc(store.get('name')||'')}">
    <button class="go" id="jb">Join game</button><p class="err" id="je" role="alert">${esc(msg)}</p></form>
   <div class="card"><h2>Start on the TV</h2><p>Open this page on the laptop that’s plugged into the TV. It shows the code, the drawing, the timer and the score.</p>
-   <button class="go" id="hb">Start a new game</button>${fresh?`<button class="ghost" id="hr">Go back to game ${esc(old.S.code)}</button>`:''}</div>
+   <button class="go" id="hb">Start a new game</button>${fresh?`<button id="hr">Go back to game ${esc(old.S.code)}</button>`:''}</div>
   </div></main>${PENS}</div>`);
   $('#jf').onsubmit=e=>{e.preventDefault();const c=$('#jc').value.toUpperCase().replace(/[^A-Z]/g,''),n=$('#jn').value.trim();
     if(c.length!==4)return $('#je').textContent='The code is 4 letters. It’s on the TV.';
