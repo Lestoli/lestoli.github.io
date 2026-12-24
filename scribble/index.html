@@ -2442,7 +2442,7 @@ const mkPeer=id=>{const o=local?{host:'localhost',port:+local,path:'/',secure:fa
 /* ---------- backup route ----------
    When a network blocks direct phone-to-TV links, messages go through a public MQTT relay over a normal secure web connection.
    Tiny MQTT 3.1.1 client: connect, subscribe, publish (QoS 0), ping. */
-const RELAYS=local?(q.get('mq')?['ws://localhost:'+(+q.get('mq'))]:[]):['wss://mqtt.eclipseprojects.io/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const RELAYS=local?(q.get('mq')?['ws://localhost:'+(+q.get('mq'))]:[]):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const cid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
 function mqtt(url,sub,onmsg,onup){
   const E=new TextEncoder(),D=new TextDecoder();let ws,up=false,shut=false,buf=new Uint8Array(0),ka;
