@@ -2438,6 +2438,37 @@ const net=t=>{const e=$('#net');if(e.textContent!==t)e.textContent=t};
 const PRE='scribble-night-v1-';
 const q=new URLSearchParams(location.search),local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&q.get('ps');
 const mkPeer=id=>{const o=local?{host:'localhost',port:+local,path:'/',secure:false}:{};return id?new Peer(id,o):new Peer(o)};
+
+/* ---------- backup route ----------
+   When a network blocks direct phone-to-TV links, messages go through a public MQTT relay over a normal secure web connection.
+   Tiny MQTT 3.1.1 client: connect, subscribe, publish (QoS 0), ping. */
+const RELAYS=local?(q.get('mq')?['ws://localhost:'+(+q.get('mq'))]:[]):['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const cid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+function mqtt(url,sub,onmsg,onup){
+  const E=new TextEncoder(),D=new TextDecoder();let ws,up=false,shut=false,buf=new Uint8Array(0),ka;
+  const str=t=>{const b=E.encode(t);return[b.length>>8,b.length&255,...b]};
+  const pkt=(h,...parts)=>{let n=0;for(const p of parts)n+=p.length;const L=[];let x=n;do{let b=x%128;x=x/128|0;if(x)b|=128;L.push(b)}while(x);
+    const o=new Uint8Array(1+L.length+n);o[0]=h;o.set(L,1);let at=1+L.length;for(const p of parts){o.set(p,at);at+=p.length}try{ws.send(o)}catch{}};
+  function go(){
+    if(shut)return;buf=new Uint8Array(0);
+    try{ws=new WebSocket(url,'mqtt')}catch{return}
+    const w=ws;w.binaryType='arraybuffer';
+    w.onopen=()=>pkt(0x10,str('MQTT'),[4,2,0,30],str('sn'+cid()));
+    w.onmessage=e=>{
+      const a=new Uint8Array(e.data),j=new Uint8Array(buf.length+a.length);j.set(buf);j.set(a,buf.length);buf=j;
+      for(;;){let i=1,m=1,n=0,b;do{if(i>=buf.length)return;b=buf[i++];n+=(b&127)*m;m*=128}while(b&128);
+        if(buf.length<i+n)return;const h=buf[0]>>4,p=buf.subarray(i,i+n);buf=buf.slice(i+n);
+        if(h===2){if(p[1]===0)pkt(0x82,[0,1],str(sub),[0])}
+        else if(h===9){up=true;onup?.()}
+        else if(h===3){const t=p[0]<<8|p[1];let d;try{d=JSON.parse(D.decode(p.subarray(2+t)))}catch{continue}onmsg(D.decode(p.subarray(2,2+t)),d)}
+      }};
+    w.onclose=()=>{up=false;if(!shut)setTimeout(go,2500)};
+    clearInterval(ka);ka=setInterval(()=>{if(up)pkt(0xc0)},20000);
+  }
+  go();
+  return{get up(){return up},pub(t,d){if(up)pkt(0x30,str(t),E.encode(JSON.stringify(d)))},end(){shut=true;up=false;clearInterval(ka);try{ws.close()}catch{}}};
+}
+const relayConn=(send,shut)=>{const f={};return{relay:true,open:true,on(k,fn){f[k]=fn},send,fire(k,v){f[k]?.(v)},close(){if(!this.open)return;this.open=false;shut?.();f.close?.()}}};
 let lock;const wake=async()=>{try{if(!document.hidden)lock=await navigator.wakeLock?.request('screen')}catch{}};
 /* swap in new HTML, keeping whatever was focused */
 function show(html){
@@ -2532,7 +2563,7 @@ function home(msg=''){
 
 /* ================= TV / HOST ================= */
 function host(old){
-  const conns={};let peer,seen={},lastTick=0,help='';
+  const conns={},relays=[];let peer,seen={},lastTick=0,help='';
   const S=old?old.S:{code:'',phase:'lobby',set:Object.assign({teams:2,secs:60,rounds:4,pack:'family',custom:''},store.get('set')),players:[],teams:TEAMS.map(name=>({name,score:0})),turn:0,drawer:null,choices:[],word:'',left:0,paused:false,ok:null,used:[]};
   if(old){ops=old.ops||[];repaint();S.players.forEach(p=>p.on=false);if(S.phase==='draw')S.paused=true}
   let end=0;
@@ -2545,14 +2576,23 @@ function host(old){
   /* network */
   function open(tries=0){
     if(!old&&!tries)S.code=newCode();
-    net('Opening the game…');peer=mkPeer(PRE+S.code);
+    net('Opening the game…');openRelays();peer=mkPeer(PRE+S.code);
     peer.on('open',()=>{net('');render()});
     peer.on('disconnected',()=>{if(!peer.destroyed)setTimeout(()=>{try{peer.reconnect()}catch{}},1500)});
     peer.on('error',e=>{
       if(e.type==='unavailable-id'){peer.destroy();if(old){net('Getting your game back…');setTimeout(()=>open(tries+1),2500)}else open()}
-      else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')net('No internet connection. Trying again…'),setTimeout(()=>{if(peer.destroyed)return;if(peer.open)net('');else if(peer.disconnected)try{peer.reconnect()}catch{}},3000);
+      else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')(relays.some(m=>m.up)||net('No internet connection. Trying again…')),setTimeout(()=>{if(peer.destroyed)return;if(peer.open)net('');else if(peer.disconnected)try{peer.reconnect()}catch{}},3000);
     });
-    peer.on('connection',c=>{let pid;
+    peer.on('connection',accept);
+  }
+  function openRelays(){
+    const T='scribblenight/v1/'+S.code;relays.splice(0).forEach(m=>m.end());
+    for(const u of RELAYS){const by={};const m=mqtt(u,T+'/h/+',(t,d)=>{
+      const k=t.split('/').pop();if(!d||typeof d!=='object')return;
+      if(d.t==='hi'){if(!by[k]){if(Object.keys(by).length>200)return;const c=by[k]=relayConn(x=>m.pub(T+'/p/'+k,x),()=>delete by[k]);accept(c)}return m.pub(T+'/p/'+k,{t:'yo'})}
+      by[k]?.fire('data',d)},()=>net(''));relays.push(m)}
+  }
+  function accept(c){let pid;
       c.on('data',m=>{if(!m||typeof m!=='object')return;
         if(m.t==='join'&&typeof m.id==='string'){
           pid=m.id.slice(0,40);const o=conns[pid];conns[pid]=c;if(o&&o!==c){try{o.send({t:'bye'})}catch{}setTimeout(()=>o.close(),300)}
@@ -2570,7 +2610,6 @@ function host(old){
       });
       const gone=()=>{if(pid&&conns[pid]===c){delete conns[pid];const p=S.players.find(p=>p.id===pid);if(p){p.on=false;change()}}};
       c.on('close',gone);c.on('error',gone);
-    });
   }
   function view(p){ /* what one phone may know: the word goes to the drawer only */
     const me=p.id===S.drawer,d=who(),nx=S.phase==='result'&&peekNext();
@@ -2685,7 +2724,7 @@ function host(old){
     else if(/^tn\d$/.test(t.id)){const i=+t.id[2];S.teams[i].name=t.value.trim()||TEAMS[i];for(const p of S.players)if(conns[p.id])conns[p.id].send(view(p));save()}};
   app.onchange=e=>{const k=e.target.dataset.s;if(!k)return;S.set[k]=k==='pack'?e.target.value:+e.target.value;store.set('set',S.set);
     if(k==='teams')S.players.forEach(p=>{if(p.team>=nT())p.team=null});change()};
-  addEventListener('beforeunload',()=>{save();peer?.destroy()});
+  addEventListener('beforeunload',()=>{save();peer?.destroy();relays.forEach(m=>m.end())});
   document.addEventListener('visibilitychange',wake);wake();
   open();render();
 }
@@ -2696,18 +2735,25 @@ function phone(code,name){
   let peer,c,st=null,heard=0,joined=false,dead=false,timer,end=0,key='',started=0,buzzed=-1;
   let tool='pen',color=COLORS[0],size=1,ask=false;
   const send=m=>{if(c?.open)try{c.send(m)}catch{}};
-  function stop(msg){dead=true;clearInterval(timer);try{peer.destroy()}catch{}net('');app.onclick=null;home(msg)}
+  function stop(msg){dead=true;clearInterval(timer);gen++;drop();net('');app.onclick=null;home(msg)}
+  let gen=0,nets=[],missing=false,viaRelay=false;
+  const drop=()=>{try{peer?.destroy()}catch{}nets.forEach(m=>m.end());nets=[]};
+  /* try the direct link first, then the relay; whichever answers first wins */
   function link(){
-    started=Date.now();try{peer?.destroy()}catch{}
+    const run=++gen;started=Date.now();missing=false;drop();c=null;let tried=false;
+    const use=k=>{
+      if(run!==gen||c||dead)return false;c=k;viaRelay=!!k.relay;heard=Date.now();
+      k.on('data',m=>{if(k===c)got(m)});k.on('close',()=>{if(k===c&&!dead)heard=0});
+      k.send({t:'join',id,name});return true};
+    const relay=()=>{
+      if(tried||run!==gen||c||dead)return;tried=true;const T='scribblenight/v1/'+code;
+      nets=RELAYS.map(u=>{const me=cid();let k;
+        const m=mqtt(u,T+'/p/'+me,(t,d)=>{if(d?.t==='yo'){if(!k){k=relayConn(x=>m.pub(T+'/h/'+me,x));if(!use(k)){k=null;m.end()}}}else k?.fire('data',d)},()=>m.pub(T+'/h/'+me,{t:'hi'}));
+        return m})};
     const me=peer=mkPeer();
-    me.on('open',()=>{if(me!==peer)return;const k=c=me.connect(PRE+code,{reliable:true});
-      k.on('open',()=>{if(k!==c)return;heard=Date.now();k.send({t:'join',id,name})});
-      k.on('data',m=>{if(k===c)got(m)});
-      k.on('close',()=>{if(k===c&&!dead)heard=0});
-    });
-    me.on('error',e=>{if(me!==peer||dead)return;
-      if(!joined&&e.type==='peer-unavailable')stop('No game with that code. Check the TV and try again.');
-      else if(!joined&&/network|server|socket|browser/.test(e.type))stop('Couldn’t connect. Check your internet and try again.')});
+    me.on('open',()=>{if(run!==gen)return;const k=me.connect(PRE+code,{reliable:true});k.on('open',()=>{if(!use(k))k.close()})});
+    me.on('error',e=>{if(run!==gen||dead)return;if(e.type==='peer-unavailable')missing=true;relay()});
+    if(viaRelay)relay();else setTimeout(relay,3000);
   }
   function got(m){
     heard=Date.now();if(m.t==='pong')return;
@@ -2720,9 +2766,10 @@ function phone(code,name){
   timer=setInterval(()=>{
     if(dead)return;const now=Date.now();
     if(joined){
-      if(now-heard>8000){net('Reconnecting…');if(now-started>7000)link()}
+      if(now-heard>8000){net('Reconnecting…');if(now-started>10000)link()}
       else if(now%3000<250)send({t:'ping'});
-    }else if(now-started>20000)stop('Couldn’t reach the TV. Make sure this phone is on the same Wi-Fi, then try again.');
+    }else if(missing&&!c&&now-started>5500)stop('No game with that code. Check the TV and try again.');
+    else if(now-started>20000)stop('Couldn’t reach the TV. Check this phone’s internet, then try again.');
     const e=$('#clk');if(e&&st?.phase==='draw'){const s=Math.ceil((st.paused?st.left:Math.max(0,end-now))/1000);e.textContent=s;e.classList.toggle('hot',s<=10)}
   },250);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dead){wake();send({t:'ping'});if(joined&&Date.now()-heard>4000)heard=Math.min(heard,Date.now()-7000)}});
@@ -2783,7 +2830,7 @@ function phone(code,name){
     const m={k:'s',c:tool==='rub'?'#ffffff':color,w:SIZES[size]*(tool==='rub'?1.4:1),p:[x,y]};draw(m);send({t:'op',...m})};
   cv.onpointermove=e=>{if(e.pointerId!==pid)return;if(!live()){pid=null;buf=[];return}
     const ev=e.getCoalescedEvents?.()||[],p=[];for(const v of ev.length?ev:[e])p.push(...at(v));
-    draw({k:'p',p});buf.push(...p);if(Date.now()-last>35)flush()};
+    draw({k:'p',p});buf.push(...p);if(Date.now()-last>(c?.relay?80:35))flush()};
   cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId===pid){flush();pid=null}};
   cv.ontouchstart=cv.ontouchmove=e=>e.preventDefault();
   link();
