@@ -2548,8 +2548,10 @@ function host(old){
     return{t:'state',phase:S.phase,turn:S.turn,n:S.n,paused:S.paused,left:left(),team:p.team,you:p.name,me,foe,giver:who()?.name,gteam:cur(),skip:S.set.skip,
       teams:S.teams.map((t,i)=>({name:t.name,score:t.score,n:mem(i).map(x=>x.name)})),
       card:S.phase==='play'&&!S.paused&&(me||foe)?S.card:null,log:S.phase==='recap'?S.log:S.phase==='play'?S.log.slice(-1):[],
-      next:nx?nx.name:null,iNext:!!nx&&nx.id===p.id};
+      lead:lead()===p,full:full(),starter:lead()?.name||'',next:nx?nx.name:null,iNext:!!nx&&nx.id===p.id};
   }
+  /* the first person to join can start from their phone; if that phone drops off, the next one can */
+  const lead=()=>S.players.find(p=>p.on),full=()=>mem(0).length>0&&mem(1).length>0;
   function change(){for(const p of S.players)if(conns[p.id])try{conns[p.id].send(view(p))}catch{}save();render()}
 
   /* rules */
@@ -2579,6 +2581,7 @@ function host(old){
     if(m.t==='team'&&(S.phase==='lobby'||p.team===null)&&(m.i===0||m.i===1)){
       const o=mem(m.i).filter(x=>x!==p);p.draws=o.length?Math.min(...o.map(x=>x.draws)):0;p.team=m.i;
       if(S.phase==='ready'&&!who())return ready();change()}
+    else if(m.t==='begin'&&lead()===p&&full()&&(S.phase==='lobby'||S.phase==='over'))begin();
     else if(m.t==='start'&&me)start();
     else if(m.t==='got'&&me&&live)settle('got');
     else if(m.t==='skip'&&me&&live)settle('skip');
@@ -2622,7 +2625,7 @@ function host(old){
       <div class="teams">${S.teams.map((t,i)=>`<div class="team t${i}"><input id="tn${i}" aria-label="Team name" maxlength="16" value="${esc(t.name)}"><div class="chips">${mem(i).map(chip).join('')||'<p>Nobody yet</p>'}</div></div>`).join('')}</div>
       <div class="chips">${loose.length?'<p>Still choosing:</p>'+loose.map(chip).join(''):''}</div>
       <div class="bar"><button data-a="shuffle" ${S.players.length<2?'disabled':''}>Shuffle everyone</button><button class="go" data-a="begin" ${empty?'disabled':''}>${empty?'Both teams need a player':'Start game'}</button></div>
-      <p style="min-height:1.4em">${!empty&&solo?'A team of one has nobody to guess. Two or more per team works best.':''}</p></div></div>`);
+      <p style="min-height:1.4em">${!empty&&solo?'A team of one has nobody to guess. Two or more per team works best.':!empty&&lead()?`${esc(lead().name)} can also start the game from their phone.`:''}</p></div></div>`);
     }
     const d=who(),t=S.teams[cur()],f=S.teams[1-cur()],l=S.log[S.log.length-1],nx=S.phase==='recap'&&peekNext();
     const [a,b]=S.teams,tie=a.score===b.score,w=a.score>b.score?a:b;
@@ -2713,7 +2716,7 @@ function phone(code,name){
     const s=st,k=JSON.stringify({...s,left:0,fixing});if(k===key)return;key=k;
     const T=esc(s.teams[s.gteam].name),G=esc(s.giver||''),mine=s.team===s.gteam,l=s.log[s.log.length-1];
     let h;
-    if(s.team===null||s.phase==='lobby')h=`<div class="ph"><h1>Hi ${esc(s.you)}, pick a team</h1>${s.teams.map((t,i)=>`<button class="pick t${i}" aria-pressed="${s.team===i}" data-team="${i}"><span class="big">${esc(t.name)}</span><small>${esc(t.n.join(', ')||'Nobody yet')}</small></button>`).join('')}<p>${s.phase==='lobby'?(s.team===null?'Tap a team to join it.':'You’re in. The game starts from the TV.'):'The game has started. Jump in!'}</p></div>`;
+    if(s.team===null||s.phase==='lobby')h=`<div class="ph"><h1>Hi ${esc(s.you)}, pick a team</h1>${s.teams.map((t,i)=>`<button class="pick t${i}" aria-pressed="${s.team===i}" data-team="${i}"><span class="big">${esc(t.name)}</span><small>${esc(t.n.join(', ')||'Nobody yet')}</small></button>`).join('')}<p>${s.phase==='lobby'?(s.team===null?'Tap a team to join it.':s.lead?'You’re in. Start the game when everyone’s ready.':`You’re in. ${esc(s.starter)} can start the game.`):'The game has started. Jump in!'}</p>${s.phase==='lobby'&&s.lead?`<div style="flex:1"></div><button class="go" style="min-height:84px;font-size:26px" data-m="begin" ${s.full?'':'disabled'}>${s.full?'Start game':'Both teams need a player'}</button>`:''}</div>`;
     else if(s.phase==='ready')h=s.me?page('You’re giving clues!','Get your team to say the word. Don’t say it, any part of it, or a banned word. No spelling or “sounds like”.',fixer()+'<button class="go" style="min-height:84px;font-size:26px" data-m="start">Start</button>')
       :page(mine?'Get ready to guess!':'You’re on the buzzer',mine?`${G} is giving you clues.`:`You’ll see ${G}’s card. Buzz if a banned word slips.`,fixer());
     else if(s.phase==='play')h=s.paused?page('Paused','The card is hidden for now.')
@@ -2721,7 +2724,7 @@ function phone(code,name){
       :s.card?`<div class="ph">${top(clk)}${card(s.card)}<button class="zap" data-m="buzz">Buzz!</button></div>`
       :`<div class="ph">${top()}<div class="ctr"><h1>Shout your guesses!</h1><p>${G} is giving clues.</p>${clk}${l?`<p><span class="it ${l.r}">${esc(l.w)}: ${LABEL[l.r]}</span></p>`:''}</div></div>`;
     else if(s.phase==='recap')h=`<div class="ph">${top()}<h1>Time’s up!</h1><p>Scored wrong? Tap a word to change it.</p><div class="log" style="flex:1">${s.log.map((x,i)=>`<button class="it ${x.r}" data-fix="${i}">${esc(x.w)} <small>${LABEL[x.r]}</small></button>`).join('')}</div>${fixer()}${s.me||s.iNext?`<button class="go" data-m="next">${s.iNext?'I’m next. Let’s go':s.next?`Next: ${esc(s.next)}`:'See who won'}</button>`:s.next?`<p style="text-align:center">Next up: ${esc(s.next)}</p>`:''}</div>`;
-    else{const[a,b]=s.teams;h=page(a.score===b.score?'It’s a tie!':esc((a.score>b.score?a:b).name)+' wins!',`${a.score} to ${b.score}`,fixer())}
+    else{const[a,b]=s.teams;h=page(a.score===b.score?'It’s a tie!':esc((a.score>b.score?a:b).name)+' wins!',`${a.score} to ${b.score}`,fixer()+(s.lead&&s.full?'<button class="go" style="min-height:84px;font-size:26px" data-m="begin">Play again</button>':''))}
     show(h);
   }
   let busy=0,fixing=false;
