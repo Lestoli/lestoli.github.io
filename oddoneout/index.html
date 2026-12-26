@@ -2404,28 +2404,40 @@ const G={key:'ooo',pre:'odd-one-out-party-v1-',topic:'oddoneout/v1/',name:'Odd O
     const lead=()=>S.players.find(p=>p.on);
     function begin(){S.players.forEach(p=>p.score=0);S.r=0;round()}
     function round(){
-      const on=S.players.filter(p=>p.on),ps=shuf((on.length>2?on:S.players).map(p=>p.id));
+      const here=S.players.filter(p=>p.on||Date.now()-(p.off||0)<6e5),ps=shuf((here.length>2?here:S.players).map(p=>p.id));
       if(ps.length<3){S.phase='lobby';clock(0);S.n++;return change()}
       const all=DECK.concat(S.set.custom.split('\n').map(parse).filter(Boolean)),k=w=>w.join('|');
       let pool=all.filter(w=>!S.used.includes(k(w)));if(!pool.length){S.used=[];pool=all}
       const set=pool[rnd(pool.length)];S.used.push(k(set));[S.word,S.alt]=shuf(set);
-      S.order=ps;S.odd=ps[rnd(ps.length)];
+      S.order=ps;const up=ps.filter(i=>by(i).on),from=up.length?up:ps;S.odd=from[rnd(from.length)];
       S.turns=S.order.slice();S.at=0;S.lap=1;S.clues=[];S.ready=[];S.votes={};S.pick={};S.caught=false;S.gain={};
       S.phase='peek';S.n++;clock(0);snd.go();change();
     }
     const to=(ph,secs=0)=>{S.phase=ph;S.n++;clock(secs);change()};
     const give=(id,n)=>{const p=by(id);if(p){p.score+=n;S.gain[id]=(S.gain[id]||0)+n}};
     function check(){
-      if(S.phase==='peek'&&S.order.every(i=>S.ready.includes(i)))to('clue');
+      const all=f=>{const o=S.order.filter(i=>by(i)?.on);return o.length>0&&o.every(f)};
+      if(S.phase==='clue'&&S.at<S.turns.length&&!by(S.turns[S.at])?.on){ /* someone's away on their turn: let the others go first */
+        const j=S.turns.findIndex((i,x)=>x>S.at&&by(i)?.on);if(j>0){S.turns.push(...S.turns.splice(S.at,j-S.at));S.n++}}
+      if(S.phase==='peek'&&all(i=>S.ready.includes(i)))to('clue'),check();
       else if(S.phase==='clue'&&S.at>=S.turns.length){S.pick={};snd.go();to('talk',S.set.talk)}
-      else if(S.phase==='talk'&&S.order.every(i=>S.pick[i]))decide();
+      else if(S.phase==='talk'&&all(i=>S.pick[i]))decide();
       else if(S.phase==='vote'&&S.order.every(i=>S.votes[i]))tally();
+      else if(S.phase==='vote'&&!S.timed&&all(i=>S.votes[i])){clock(30);change()} /* give anyone who's away a chance to come back and vote */
       else change();
     }
     const picks=v=>S.order.filter(i=>S.pick[i]===v).length;
     /* most votes wins; a tie means more clues, unless the clock ran out with nobody choosing */
     function decide(){picks('more')&&picks('more')>=picks('out')?more():to('vote')}
-    function more(){if(S.lap>=LAPS)return to('vote');S.lap++;S.turns=S.order.slice();S.at=0;snd.go();to('clue')}
+    function more(){if(S.lap>=LAPS)return to('vote');S.lap++;S.turns=S.order.slice();S.at=0;snd.go();to('clue');check()}
+    /* back from another app, or joining late: straight into the round that's being played */
+    function back(p){
+      if(['peek','clue','talk','vote'].includes(S.phase)){
+        if(!inn(p.id))S.order.push(p.id);
+        if(S.phase==='peek'&&!S.turns.includes(p.id))S.turns.push(p.id);
+        if(S.phase==='clue'&&S.clues.filter(c=>c.id===p.id).length<S.lap&&!S.turns.slice(S.at).includes(p.id))S.turns.push(p.id);
+        if(S.phase==='vote'&&S.timed&&!S.votes[p.id])clock(0);
+      }check()}
     function tally(){
       const c={};for(const v of Object.values(S.votes))c[v]=(c[v]||0)+1;
       const top=Math.max(0,...Object.values(c)),lead=Object.keys(c).filter(k=>c[k]===top);
@@ -2471,7 +2483,8 @@ const G={key:'ooo',pre:'odd-one-out-party-v1-',topic:'oddoneout/v1/',name:'Odd O
         const f=a=>a.filter(i=>i!==id);S.at=f(S.turns.slice(0,S.at)).length;S.turns=f(S.turns);S.order=f(S.order);S.ready=f(S.ready);S.clues=S.clues.filter(c=>c.id!==id);
         delete S.votes[id];delete S.pick[id];for(const k in S.votes)if(S.votes[k]===id)delete S.votes[k];S.n++;check();
       },
-      timeup(){if(S.phase==='talk'){snd.end();decide()}},
+      back,away(){check()},
+      timeup(){if(S.phase==='vote')return tally();if(S.phase==='talk'){snd.end();decide()}},
       click(a,d){
         if(a==='begin')begin();else if(a==='seen'&&S.phase==='peek')to('clue');
         else if(a==='pass'&&S.phase==='clue'){S.at++;S.n++;check()}
@@ -2490,7 +2503,7 @@ const G={key:'ooo',pre:'odd-one-out-party-v1-',topic:'oddoneout/v1/',name:'Odd O
         if(P==='peek'){const w=S.order.filter(i=>!S.ready.includes(i));mid=`<h1>Check your phone</h1><p>Keep your screen to yourself. One of you has a different word, and it might be you.</p>${line(i=>({x:S.ready.includes(i)?'<small>Ready</small>':''}))}<p>${wait(w)}</p><button data-a="seen">Everyone’s seen it</button>`}
         else if(P==='clue'){const t=S.turns[S.at],p=by(t);mid=`<h1>${esc(nm(t))}, give a clue</h1><p>${p?.on?S.lap>1?`Clue round ${S.lap}. Type a new word on your phone.`:'Type one word on your phone. Not too obvious!':'Their phone is asleep. Wake it up, or skip them.'}</p>${line(i=>({now:i===t}))}<button data-a="pass">Skip this turn</button>`}
         else if(P==='talk')mid=`<h1>Who’s the odd one out?</h1>${ui.clk()}${line(i=>({x:S.pick[i]?`<small>${S.pick[i]==='out'?'Vote now':'More clues'}</small>`:''}))}<p>${S.lap<LAPS?'Choose on your phones: vote someone out, or go around again.':'That was the last round of clues. Time to vote!'}</p><div class="bar"><button class="go" data-a="vote">Vote someone out</button>${S.lap<LAPS?'<button data-a="more">Another round of clues</button>':''}</div>`;
-        else if(P==='vote')mid=`<h1>Vote on your phone</h1>${line(i=>({x:S.votes[i]?'<small>Voted</small>':''}))}<p>${wait(S.order.filter(i=>!S.votes[i]))}</p><button data-a="count">Count the votes now</button>`;
+        else if(P==='vote')mid=`<h1>Vote on your phone</h1>${S.timed?ui.clk():''}${line(i=>({x:S.votes[i]?'<small>Voted</small>':''}))}<p>${wait(S.order.filter(i=>!S.votes[i]))}</p><button data-a="count">Count the votes now</button>`;
         else if(P==='result'){const v=i=>Object.keys(S.votes).filter(k=>S.votes[k]===i).map(nm);
           mid=`<p>Everyone had <b>${esc(S.word)}</b>, but ${esc(nm(S.odd))} had</p><h1>${esc(S.alt)}</h1><h2 style="font-size:clamp(20px,2.1vw,40px)">${esc(nm(S.odd))} ${S.caught?'got caught!':'got away with it!'}</h2>
           ${line(i=>({odd:i===S.odd,x:`${v(i).length?`<small>Votes: ${esc(v(i).join(', '))}</small>`:''}<div class="fix"><button data-sc="${esc(i)}|-1" aria-label="Take a point from ${esc(nm(i))}">–</button>${by(i)?.score??0}${S.gain[i]?` (+${S.gain[i]})`:''}<button data-sc="${esc(i)}|1" aria-label="Give ${esc(nm(i))} a point">+</button></div>`}))}<button class="go" data-a="next">${S.r+1>=S.set.rounds?'See who won':'Next round'}</button>`}
@@ -2580,7 +2593,9 @@ const snd={tick:()=>tone(900,0,.07,'square',.12),pop:()=>run([620,930],.06,.12),
 const names=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 
 function home(msg=''){
-  const h=location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g,'').slice(0,4),old=store.get('host'),fresh=old&&Date.now()-old.at<6*36e5;
+  const h=location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g,'').slice(0,4),old=store.get('host'),fresh=old&&Date.now()-old.at<6*36e5,seat=store.get('seat');
+  /* phones often reload a page after switching apps, so go straight back into the game */
+  if(!msg&&h.length===4&&seat?.code===h&&Date.now()-seat.at<4*36e5){show('<div class="ph"><div class="ctr"><h1>Getting you back in…</h1></div></div>');return phone(h,seat.name)}
   show(`<div class="home"><div class="art">${G.art}</div><h1>${G.name}</h1><div class="cols">
   <form class="card" id="jf"><h2>Join on your phone</h2>
    <input id="jc" class="code" name="game" aria-label="Game code" placeholder="CODE" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(h)}">
@@ -2600,12 +2615,14 @@ function home(msg=''){
 function host(old){
   const conns={},relays=[],seen={};let peer,lastTick=0,help='',end=0;
   const S=old?old.S:Object.assign({code:'',phase:'lobby',players:[],n:0,timed:false,left:0,paused:false,used:[],set:Object.assign({},G.set,store.get('set'))},G.state());
-  if(old){S.players.forEach(p=>p.on=false);if(S.timed)S.paused=true}
+  if(old){S.players.forEach(p=>{p.on=false;p.off=Date.now()});if(S.timed)S.paused=true}
   const left=()=>!S.timed?0:S.paused?S.left:Math.max(0,end-Date.now());
   const save=()=>store.set('host',{at:Date.now(),S:{...S,left:left()}});
   const newCode=()=>Array.from({length:4},()=>'BCDFGHJKLMNPQRSTVWXZ'[rnd(20)]).join('');
   const base=location.href.split(/[?#]/)[0],nice=base.replace(/^https?:\/\//,'').replace(/(index\.html|\/)$/,'').replace(/\/$/,'');
   const by=id=>S.players.find(p=>p.id===id);
+  /* a phone that sleeps or switches apps is only away: it keeps its seat, score and turn */
+  const away=p=>{p.on=false;p.off=Date.now();R.away?R.away(p):change()};
   function open(tries=0){
     if(!old&&!tries)S.code=newCode();
     net('Opening the game…');openRelays();peer=mkPeer(G.pre+S.code);
@@ -2627,19 +2644,23 @@ function host(old){
   function accept(c){let pid;
     c.on('data',m=>{if(!m||typeof m!=='object')return;
       if(m.t==='join'&&typeof m.id==='string'){
-        pid=m.id.slice(0,40);const o=conns[pid];conns[pid]=c;if(o&&o!==c){try{o.send({t:'bye'})}catch{}setTimeout(()=>o.close(),300)}
+        pid=m.id.slice(0,40);const nmq=String(m.name||'').trim().slice(0,14).toLowerCase();
+        /* same person on a browser that forgot who it was: give them their old seat back */
+        const was=S.players.find(p=>p.id===pid||p.ids?.includes(pid))||S.players.find(p=>!p.on&&nmq&&p.name.toLowerCase()===nmq);
+        if(was&&was.id!==pid){(was.ids??=[]).includes(pid)||was.ids.push(pid);pid=was.id}
+        const o=conns[pid];conns[pid]=c;if(o&&o!==c){try{o.send({t:'bye'})}catch{}setTimeout(()=>o.close(),300)}
         let p=by(pid);const raw=String(m.name||'Player').trim().slice(0,14)||'Player';
         if(!p){if(S.players.length>=20)return c.send({t:'bye',why:'This game is full.'});p={id:pid,name:'',score:0,team:null};S.players.push(p);R.joined?.(p)}
         let nm=raw,i=2;while(S.players.some(x=>x!==p&&x.name.toLowerCase()===nm.toLowerCase()))nm=raw.slice(0,12)+' '+i++;
-        p.name=nm;p.on=true;seen[pid]=Date.now();return change();
+        p.name=nm;const back=!p.on;p.on=true;seen[pid]=Date.now();return back&&R.back?R.back(p):change();
       }
       if(!pid||conns[pid]!==c)return;seen[pid]=Date.now();
       const p=by(pid);if(!p)return;
-      if(!p.on){p.on=true;change()}
+      if(!p.on){p.on=true;R.back?R.back(p):change()}
       if(m.t==='ping')return c.send({t:'pong'});
       R.act(p,m);
     });
-    const gone=()=>{if(pid&&conns[pid]===c){delete conns[pid];const p=by(pid);if(p){p.on=false;change()}}};
+    const gone=()=>{if(pid&&conns[pid]===c){delete conns[pid];const p=by(pid);if(p)away(p)}};
     c.on('close',gone);c.on('error',gone);
   }
   const tell=(p,m)=>{try{conns[p.id]?.send(m)}catch{}};
@@ -2648,7 +2669,7 @@ function host(old){
   const clock=secs=>{S.timed=!!secs;S.paused=false;S.left=0;lastTick=0;end=Date.now()+secs*1000};
   setInterval(()=>{
     const now=Date.now();
-    for(const p of S.players)if(p.on&&now-(seen[p.id]||0)>12000){p.on=false;change()}
+    for(const p of S.players)if(p.on&&now-(seen[p.id]||0)>12000)away(p);
     if(!S.timed)return;
     const l=left(),s=Math.ceil(l/1000),e=$('#clk');if(e){e.textContent=s;e.classList.toggle('hot',s<=10)}
     if(S.paused)return;
@@ -2693,7 +2714,7 @@ function phone(code,name){
   let c,peer,st=null,heard=0,joined=false,dead=false,timer,end=0,key='',started=0,gen=0,nets=[],missing=false,viaRelay=false,busy=0;
   const send=m=>{if(c?.open)try{c.send({...m,n:st?.n})}catch{}};
   const drop=()=>{try{peer?.destroy()}catch{}nets.forEach(m=>m.end());nets=[]};
-  function stop(msg){dead=true;clearInterval(timer);gen++;drop();net('');app.onclick=app.onsubmit=app.oninput=null;home(msg)}
+  function stop(msg){dead=true;store.set('seat',null);clearInterval(timer);gen++;drop();net('');app.onclick=app.onsubmit=app.oninput=null;home(msg)}
   function link(){
     const run=++gen;started=Date.now();missing=false;drop();c=null;let tried=false;
     const use=k=>{
@@ -2717,7 +2738,7 @@ function phone(code,name){
     if(m.t==='err'){P.err=m.why;return draw()}
     if(m.t==='state'){const o=st;joined=true;net('');st=m;end=Date.now()+m.left;wake();
       if(!o||o.phase!==m.phase||o.n!==m.n){P.err='';P.fresh?.(o,m)}
-      if(location.hash.slice(1)!==code)history.replaceState(null,'','#'+code);draw()}
+      store.set('seat',{code,name,at:Date.now()});if(location.hash.slice(1)!==code)history.replaceState(null,'','#'+code);draw()}
   }
   timer=setInterval(()=>{
     if(dead)return;const now=Date.now();
