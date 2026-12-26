@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Odd One Out</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="A family party game: everyone gets the same secret word except one person, who has to bluff. The TV runs the round, phones keep the secrets.">
+<meta name="description" content="A family party game: everyone gets the same secret word except one person, and nobody knows who. The TV runs the round, phones keep the secrets.">
 <meta name="theme-color" content="#a9dcef">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito+Sans:wght@500;800&display=swap">
@@ -70,6 +70,7 @@ body{background:linear-gradient(#a9dcef 0 78%,#86c98a 78%) fixed}
 .mini{background:var(--paper);border-radius:14px;padding:8px 14px;text-align:center}
 .pick{display:flex;justify-content:space-between;gap:12px;text-align:left;align-items:center}.pick span{font-weight:500;text-align:right}.pick[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.list{display:flex;flex-direction:column;gap:6px}.list div{display:flex;justify-content:space-between;background:var(--paper);border-radius:12px;padding:8px 14px;gap:12px}
+.peg .fix{white-space:nowrap}.many .fix{font-size:.85em}.list span{text-align:right;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -2384,53 +2385,61 @@ var qrcode = function() {
 </script>
 <script>
 {
-const WORDS=["Food: Pizza, Taco, Pancakes, Soup, Sushi, Salad, Hamburger, Spaghetti, Popcorn, Cheese, Omelet, Ice cream, Burrito, Bacon, Pretzel, Watermelon", "Animals: Penguin, Elephant, Octopus, Giraffe, Squirrel, Shark, Kangaroo, Owl, Turtle, Horse, Bee, Crocodile, Flamingo, Hamster, Wolf, Camel", "Places: Beach, Library, Airport, Hospital, Zoo, Casino, Farm, Gym, Museum, Bakery, Prison, Circus, Church, Hotel, School, Movie theater", "Jobs: Dentist, Chef, Pilot, Teacher, Plumber, Farmer, Clown, Firefighter, Judge, Barber, Lifeguard, Mechanic, Librarian, Spy, Waiter, Astronaut", "Around the house: Couch, Toaster, Pillow, Ladder, Mirror, Vacuum, Candle, Fridge, Doorbell, Bathtub, Blanket, Lamp, Broom, Clock, Toilet, Trash can", "Sports and games: Bowling, Golf, Chess, Soccer, Surfing, Boxing, Tennis, Poker, Skiing, Darts, Basketball, Yoga, Archery, Karate, Baseball, Hide and seek", "Getting around: Bicycle, Helicopter, Submarine, Bus, Skateboard, Canoe, Motorcycle, Train, Hot air balloon, Tractor, Ambulance, Limousine, Elevator, Rocket, Sailboat, Taxi", "Things you wear: Sunglasses, Socks, Necktie, Pajamas, Helmet, Mittens, High heels, Scarf, Raincoat, Swimsuit, Belt, Wig, Watch, Apron, Cape, Flip-flops", "Weather and nature: Thunder, Volcano, Snow, Rainbow, Desert, Waterfall, Fog, Moon, Earthquake, Cactus, Island, Cave, Tornado, Mud, Forest, Sunset", "Events: Wedding, Birthday, Funeral, Concert, Graduation, Picnic, First date, Road trip, Job interview, Parade, Sleepover, Garage sale, Camping, Family reunion, Haircut, Fire drill", "Make-believe: Vampire, Dragon, Mermaid, Ghost, Robot, Unicorn, Zombie, Wizard, Alien, Fairy, Giant, Witch, Werewolf, Troll, Genie, Pirate", "Technology: Phone, Printer, Television, Camera, Headphones, Password, Drone, Calculator, Email, Battery, Selfie, Wi-Fi, Video game, Keyboard, Flashlight, Microphone", "Music: Guitar, Drums, Piano, Karaoke, Opera, Violin, Trumpet, DJ, Lullaby, Whistle, Choir, Bagpipes, Harmonica, Flute, Marching band, Radio", "At school: Homework, Backpack, Recess, Principal, Crayon, Detention, Scissors, Field trip, Lunchbox, Glue, Spelling test, Locker, Textbook, School bus, Chalkboard, Science fair"];
-const parse=l=>{const i=l.indexOf(':');if(i<1)return null;const w=[...new Set(l.slice(i+1).split(',').map(s=>s.trim().slice(0,30)).filter(Boolean))];return w.length>3?{c:l.slice(0,i).trim().slice(0,30),w}:null};
+const WORDS=["Lake, River", "Pancakes, Waffles", "Guitar, Violin", "Wolf, Fox", "Couch, Bed", "Train, Subway", "Coffee, Tea", "Butterfly, Moth", "Snowman, Scarecrow", "Pirate, Viking", "Wizard, Witch", "Beach, Desert", "Library, Bookstore", "Dentist, Doctor", "Hamburger, Hot dog", "Soccer, Basketball", "Moon, Sun", "Pillow, Blanket", "Helicopter, Airplane", "Vampire, Zombie", "Crocodile, Shark", "Ice cream, Frozen yogurt", "Mittens, Socks", "Elevator, Escalator", "Birthday, Wedding", "Camping, Picnic", "Ghost, Alien", "Rabbit, Squirrel", "Hotel, Hospital", "Bathtub, Swimming pool", "Bicycle, Motorcycle", "Cupcake, Doughnut", "Owl, Bat", "Popcorn, Potato chips", "Tornado, Hurricane", "Sunglasses, Goggles", "Movie theater, Concert", "Candle, Flashlight", "Penguin, Polar bear", "Piano, Drums", "School, Prison", "Ladder, Stairs", "Karate, Boxing", "Spaghetti, Ramen", "Robot, Computer", "Umbrella, Raincoat", "Lion, Tiger", "Farmer, Gardener", "Castle, Mansion", "Bee, Mosquito", "Snake, Worm", "Chef, Waiter", "Taxi, Ambulance", "Skiing, Ice skating", "Vacuum, Broom", "Zoo, Aquarium", "Diary, Email", "Chess, Checkers", "Lemonade, Orange juice", "Watch, Calendar", "Whale, Elephant", "Crown, Helmet", "Circus, Carnival", "Volcano, Campfire", "Tent, Igloo", "Judge, Referee", "Taco, Burrito", "Necklace, Bracelet", "Astronaut, Pilot", "Mirror, Window", "Fork, Chopsticks", "Balloon, Bubble", "Frog, Lizard", "Cave, Tunnel", "Fireworks, Lightning", "Mustache, Eyebrows", "Treasure chest, Piggy bank", "Unicorn, Horse", "Boat, Surfboard", "Shampoo, Toothpaste", "Museum, Church", "Bowling, Golf", "Dragon, Dinosaur", "Hammer, Axe", "Cereal, Oatmeal", "Kangaroo, Frog", "Roller coaster, Water slide", "Tattoo, Sunburn", "Backpack, Suitcase", "Fishing, Hunting", "Mermaid, Fairy", "Clown, Magician", "Rose, Cactus", "Peanut butter, Honey", "Camera, Telescope", "Doorbell, Alarm clock", "Yoga, Ballet", "Rainbow, Sunset", "Bank, Casino", "Babysitter, Teacher", "Bridge, Dam", "Cheese, Butter", "Tractor, Bulldozer", "Turtle, Snail", "Pajamas, Bathrobe", "Trampoline, Diving board", "Karaoke, Choir", "Swing, Hammock", "Gym, Dance club", "Ketchup, Hot sauce", "Spy, Detective", "Parrot, Chicken", "Snowball, Baseball", "Skeleton, Mummy", "Road trip, Cruise", "Sushi, Fried fish", "Toaster, Microwave", "Firefighter, Lifeguard", "Marshmallow, Cotton candy", "Nightmare, Horror movie", "Island, Mountain", "Lipstick, Nail polish", "Watermelon, Pumpkin", "Garage, Attic", "Hide and seek, Tag", "Kite, Drone", "Knight, Cowboy", "Quicksand, Mud", "Scissors, Knife", "Diamond, Ice cube", "Haircut, Massage", "Lollipop, Bubble gum", "Gorilla, Bigfoot", "Parade, Marathon", "Hamster, Goldfish", "Text message, Voicemail", "Bakery, Pizzeria", "Sleepover, Family reunion", "Graduation, First day of school", "Scarf, Necktie", "Trash can, Laundry basket", "Wig, Hat", "Shadow, Reflection", "Whistle, Siren", "Puzzle, Maze", "Rocket, Submarine", "Thunder, Earthquake", "Octopus, Spider", "Playground, Backyard", "Grocery store, Farmers market", "Secret, Surprise"];
+/* one line is a pair (or a small set) of similar words; two get picked each round */
+const parse=l=>{const w=[...new Set(l.replace(/^[^,:]*:/,'').split(',').map(s=>s.trim().slice(0,30)).filter(Boolean))];return w.length>1?w:null};
 const DECK=WORDS.map(parse);
 const sock=odd=>`<svg viewBox="0 0 120 170" aria-hidden="true"><path d="M34 22h50v68c0 8 4 12 12 17 16 10 18 26 8 36-9 9-24 9-36 2L46 131c-9-6-12-13-12-24z" fill="${odd?'#f6b90a':'#fffdf6'}" stroke="#15324f" stroke-width="5" stroke-linejoin="round"/>${odd?'<g fill="#7a2fa0"><circle cx="48" cy="58" r="6"/><circle cx="70" cy="70" r="6"/><circle cx="50" cy="86" r="6"/><circle cx="66" cy="104" r="6"/><circle cx="86" cy="122" r="6"/></g><path d="M36.500 24.500h45v16h-45z" fill="#7a2fa0"/>':'<path d="M36.500 24.500h45v12h-45zM36.500 50h45v11h-45zM36.500 74h45v11h-45z" fill="#e4472f"/><path d="M104 116c10 9 9 19 1 26-7 6-15 7-23 5 1-14 8-26 22-31z" fill="#e4472f"/>'}<path d="M53 4h12l-2 30h-8z" fill="#c98b4a" stroke="#15324f" stroke-width="3" stroke-linejoin="round"/></svg>`;
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
 const G={key:'ooo',pre:'odd-one-out-party-v1-',topic:'oddoneout/v1/',name:'Odd One Out',
-  blurb:'Everyone gets the same secret word, except one person who has to bluff.',
+  blurb:'Everyone gets the same secret word, except one person. Nobody knows who, not even them.',
   art:`<svg viewBox="0 0 520 175"><path d="M0 13h520" stroke="#15324f" stroke-width="4"/>${[0,1,2,3].map(i=>sock(i===2).replace('<svg ',`<svg x="${20+i*122}" y="0" width="118" height="168" `)).join('')}</svg>`,
-  set:{rounds:5,laps:1,talk:60,hint:'cat',custom:''},
-  state:()=>({r:0,cat:'',word:'',odd:null,order:[],turns:[],at:0,clues:[],ready:[],votes:{},opts:[],guess:null,caught:false,gain:{}}),
+  set:{rounds:5,talk:60,custom:''},
+  state:()=>({r:0,word:'',alt:'',odd:null,order:[],turns:[],at:0,lap:1,clues:[],ready:[],votes:{},pick:{},caught:false,gain:{}}),
   host({S,by,change,clock,ui,tell}){
+    const LAPS=5;
+    if(!S.alt&&!['lobby','over'].includes(S.phase)){S.phase='lobby';S.timed=false} /* a game saved before word pairs can't be resumed */
     const nm=id=>by(id)?.name||'?',inn=id=>S.order.includes(id);
+    /* the first person to join can start from their phone; if that phone drops off, the next one can */
+    const lead=()=>S.players.find(p=>p.on);
     function begin(){S.players.forEach(p=>p.score=0);S.r=0;round()}
     function round(){
       const on=S.players.filter(p=>p.on),ps=shuf((on.length>2?on:S.players).map(p=>p.id));
       if(ps.length<3){S.phase='lobby';clock(0);S.n++;return change()}
-      const all=DECK.concat(S.set.custom.split('\n').map(parse).filter(Boolean)).flatMap(d=>d.w.map(w=>({c:d.c,w,all:d.w})));
-      let pool=all.filter(x=>!S.used.includes(x.w)&&x.c!==S.cat);if(!pool.length){S.used=[];pool=all}
-      const cats=[...new Set(pool.map(x=>x.c))],c=cats[rnd(cats.length)],pick=shuf(pool.filter(x=>x.c===c))[0];
-      S.used.push(pick.w);S.cat=pick.c;S.word=pick.w;S.opts=shuf([pick.w,...shuf(pick.all.filter(w=>w!==pick.w)).slice(0,7)]);
+      const all=DECK.concat(S.set.custom.split('\n').map(parse).filter(Boolean)),k=w=>w.join('|');
+      let pool=all.filter(w=>!S.used.includes(k(w)));if(!pool.length){S.used=[];pool=all}
+      const set=pool[rnd(pool.length)];S.used.push(k(set));[S.word,S.alt]=shuf(set);
       S.order=ps;S.odd=ps[rnd(ps.length)];
-      if(S.odd===ps[0]&&Math.random()<.6)S.order=[...ps.slice(1),ps[0]]; /* going first with no word is brutal, so make it rarer */
-      S.turns=Array.from({length:S.set.laps},()=>S.order).flat();S.at=0;S.clues=[];S.ready=[];S.votes={};S.guess=null;S.caught=false;S.gain={};
+      S.turns=S.order.slice();S.at=0;S.lap=1;S.clues=[];S.ready=[];S.votes={};S.pick={};S.caught=false;S.gain={};
       S.phase='peek';S.n++;clock(0);snd.go();change();
     }
     const to=(ph,secs=0)=>{S.phase=ph;S.n++;clock(secs);change()};
     const give=(id,n)=>{const p=by(id);if(p){p.score+=n;S.gain[id]=(S.gain[id]||0)+n}};
     function check(){
       if(S.phase==='peek'&&S.order.every(i=>S.ready.includes(i)))to('clue');
-      else if(S.phase==='clue'&&S.at>=S.turns.length){snd.go();to('talk',S.set.talk)}
+      else if(S.phase==='clue'&&S.at>=S.turns.length){S.pick={};snd.go();to('talk',S.set.talk)}
+      else if(S.phase==='talk'&&S.order.every(i=>S.pick[i]))decide();
       else if(S.phase==='vote'&&S.order.every(i=>S.votes[i]))tally();
       else change();
     }
+    const picks=v=>S.order.filter(i=>S.pick[i]===v).length;
+    /* most votes wins; a tie means more clues, unless the clock ran out with nobody choosing */
+    function decide(){picks('more')&&picks('more')>=picks('out')?more():to('vote')}
+    function more(){if(S.lap>=LAPS)return to('vote');S.lap++;S.turns=S.order.slice();S.at=0;snd.go();to('clue')}
     function tally(){
       const c={};for(const v of Object.values(S.votes))c[v]=(c[v]||0)+1;
       const top=Math.max(0,...Object.values(c)),lead=Object.keys(c).filter(k=>c[k]===top);
       S.caught=lead.length===1&&lead[0]===S.odd;
       for(const[k,v]of Object.entries(S.votes))if(v===S.odd)give(k,1);
-      if(S.caught){snd.yes();to('guess')}else{give(S.odd,3);snd.no();to('result')}
+      if(S.caught)snd.yes();else{give(S.odd,3);snd.no()}to('result');
     }
-    function guess(w){S.guess=w;if(w===S.word){give(S.odd,2);snd.no()}else snd.yes();to('result')}
     function next(){if(S.r+1>=S.set.rounds){snd.win();return to('over')}S.r++;round()}
     function clue(p,raw){
       const w=String(raw||'').trim().slice(0,24),k=norm(w);
       if(!w)return;if(/\s/.test(w))return tell(p,{t:'err',why:'Just one word.'});
       if(S.clues.some(c=>norm(c.w)===k&&k))return tell(p,{t:'err',why:'Someone already used that clue.'});
-      if(p.id!==S.odd&&k&&(k===norm(S.word)||k.length>2&&S.word.split(/[ -]/).some(x=>x.length>2&&norm(x)===k)))return tell(p,{t:'err',why:'That gives the word away. Try another.'});
+      const own=p.id===S.odd?S.alt:S.word;
+      if(k&&(k===norm(own)||k.length>2&&own.split(/[ -]/).some(x=>x.length>2&&norm(x)===k)))return tell(p,{t:'err',why:'That’s your own word. Give a clue instead.'});
       S.clues.push({id:p.id,w});S.at++;S.n++;snd.pop();check();
     }
     const rank=()=>S.players.slice().sort((a,b)=>b.score-a.score);
@@ -2439,49 +2448,51 @@ const G={key:'ooo',pre:'odd-one-out-party-v1-',topic:'oddoneout/v1/',name:'Odd O
     const wait=a=>a.length?`Waiting for ${esc(names(a.map(nm)))}`:'';
     return{
       view(p){
-        const play=inn(p.id),odd=p.id===S.odd,live=!['lobby','over'].includes(S.phase),end=S.phase==='result';
-        return{sit:live&&!play,odd:play&&odd&&live,cat:live&&(!odd||S.set.hint==='cat'||end)?S.cat:'',word:live&&play&&(!odd||end)?S.word:end?S.word:null,
+        const play=inn(p.id),end=S.phase==='result',live=!['lobby','over'].includes(S.phase),odd=p.id===S.odd;
+        /* the odd one's phone gets exactly the same screens as everyone else until the reveal */
+        return{sit:live&&!play,odd:end&&play&&odd,word:live&&play?odd?S.alt:S.word:null,real:end?S.word:null,alt:end?S.alt:null,lap:S.lap,canMore:S.lap<LAPS,
+          choice:S.pick[p.id]||null,tally:S.phase==='talk'?[picks('out'),picks('more')]:null,
           me:play&&S.phase==='clue'&&S.turns[S.at]===p.id,who:S.phase==='clue'?nm(S.turns[S.at]):null,ready:S.ready.includes(p.id),
           clues:live?S.clues.map(c=>[nm(c.id),c.w]):[],pick:S.phase==='vote'?S.order.filter(i=>i!==p.id).map(i=>[i,nm(i),S.clues.filter(c=>c.id===i).map(c=>c.w).join(', ')]):[],
-          vote:S.votes[p.id]||null,oddName:['guess','result'].includes(S.phase)?nm(S.odd):null,opts:S.phase==='guess'&&odd?S.opts:[],caught:S.caught,guess:end?S.guess:null,
-          gain:end?S.gain[p.id]||0:0,last:S.r+1>=S.set.rounds,score:p.score,count:S.players.length,win:S.phase==='over'?rank().filter(x=>x.score===rank()[0].score).map(x=>x.name):[]};
+          vote:S.votes[p.id]||null,oddName:end?nm(S.odd):null,caught:end&&S.caught,
+          gain:end?S.gain[p.id]||0:0,lead:lead()===p,starter:lead()?.name||'',last:S.r+1>=S.set.rounds,score:p.score,count:S.players.length,win:S.phase==='over'?rank().filter(x=>x.score===rank()[0].score).map(x=>x.name):[]};
       },
       act(p,m){
-        if(m.t==='ready'&&S.phase==='peek'&&inn(p.id)&&!S.ready.includes(p.id)&&m.n===S.n){S.ready.push(p.id);check()}
+        if(m.t==='begin'&&lead()===p&&S.players.length>2&&['lobby','over'].includes(S.phase))begin();
+        else if(m.t==='ready'&&S.phase==='peek'&&inn(p.id)&&!S.ready.includes(p.id)&&m.n===S.n){S.ready.push(p.id);check()}
         else if(m.t==='clue'&&S.phase==='clue'&&S.turns[S.at]===p.id&&m.n===S.n)clue(p,m.w);
         else if(m.t==='vote'&&S.phase==='vote'&&inn(p.id)&&inn(m.id)&&m.id!==p.id&&m.n===S.n){S.votes[p.id]=m.id;snd.pop();check()}
-        else if(m.t==='guess'&&S.phase==='guess'&&p.id===S.odd&&S.opts.includes(m.w))guess(m.w);
+        else if((m.t==='out'||m.t==='more'&&S.lap<LAPS)&&S.phase==='talk'&&inn(p.id)&&m.n===S.n){S.pick[p.id]=m.t;snd.pop();check()}
         else if(m.t==='next'&&S.phase==='result'&&m.n===S.n)next();
       },
       left(id){
         if(!inn(id)||['result','over'].includes(S.phase))return;
         if(id===S.odd||S.order.length<4)return round();
         const f=a=>a.filter(i=>i!==id);S.at=f(S.turns.slice(0,S.at)).length;S.turns=f(S.turns);S.order=f(S.order);S.ready=f(S.ready);S.clues=S.clues.filter(c=>c.id!==id);
-        delete S.votes[id];for(const k in S.votes)if(S.votes[k]===id)delete S.votes[k];S.n++;check();
+        delete S.votes[id];delete S.pick[id];for(const k in S.votes)if(S.votes[k]===id)delete S.votes[k];S.n++;check();
       },
-      timeup(){if(S.phase==='talk'){snd.end();to('vote')}},
+      timeup(){if(S.phase==='talk'){snd.end();decide()}},
       click(a,d){
         if(a==='begin')begin();else if(a==='seen'&&S.phase==='peek')to('clue');
         else if(a==='pass'&&S.phase==='clue'){S.at++;S.n++;check()}
         else if(a==='vote'&&S.phase==='talk')to('vote');else if(a==='count'&&S.phase==='vote')tally();
-        else if(a==='noguess'&&S.phase==='guess')guess(null);else if(a==='next'&&S.phase==='result')next();
+        else if(a==='more'&&S.phase==='talk')more();else if(a==='next'&&S.phase==='result')next();
         else if(d.sc){const[i,n]=d.sc.split('|'),p=by(i);if(p){p.score+=+n;change()}}
       },
       render(){
-        if(S.phase==='lobby'){const n=S.players.length;return`<div class="tv"><div class="lob"><div class="side">${ui.ticket()}<div class="set">${ui.sel('rounds','Rounds',[3,5,8,10,15].map(n=>[n,n]))}${ui.sel('laps','Clues each',[[1,1],[2,2]])}${ui.sel('talk','Time to talk',[30,60,90,120].map(n=>[n,n+' seconds']))}${ui.sel('hint','The odd one sees',[['cat','The category'],['none','Nothing (harder)']])}</div></div>
+        if(S.phase==='lobby'){const n=S.players.length;return`<div class="tv"><div class="lob"><div class="side">${ui.ticket()}<div class="set">${ui.sel('rounds','Rounds',[3,5,8,10,15].map(n=>[n,n]))}${ui.sel('talk','Time to talk',[30,60,90,120].map(n=>[n,n+' seconds']))}</div></div>
           <div class="side"><div class="head"><h1 style="font-size:clamp(38px,4.6vw,86px)">Odd One Out</h1>${ui.util()}</div>
-          <div class="rules"><p>Everyone’s phone shows the same secret word, except one person’s.</p><p>Take turns giving a <b>one-word clue</b>, then vote for who’s bluffing.</p><p><b>Spot them:</b> 1 point. <b>Get away with it:</b> 3 points. <b>Caught, but guess the word:</b> 2 points.</p></div>
+          <div class="rules"><p>Everyone’s phone shows the same secret word, except one person’s. Theirs is <b>close, but different</b>, and nobody knows who has it. It could be you!</p><p>Take turns giving a <b>one-word clue</b>. Then vote someone out, or go around again for more clues.</p><p><b>Spot the odd one:</b> 1 point. <b>Odd one gets away:</b> 3 points.</p></div>
           <div class="chips" style="flex:1;overflow:auto">${S.players.map(ui.chip).join('')||'<p>Players show up here as they join.</p>'}</div>
-          <div class="set">${ui.own('Add your own words, one category per line (at least 4 words)','Our family: Grandpa, the dog, the old van, Lake house')}</div>
-          <button class="go" data-a="begin" ${n<3?'disabled':''}>${n<3?`Needs ${3-n} more player${n===2?'':'s'}`:'Start game'}</button></div></div></div>`}
-        const cat=`<span class="cat">${esc(S.cat)}</span>`,P=S.phase;let mid='';
-        if(P==='peek'){const w=S.order.filter(i=>!S.ready.includes(i));mid=`${cat}<h1>Check your phone</h1><p>Keep your screen to yourself. One of you didn’t get the word.</p>${line(i=>({x:S.ready.includes(i)?'<small>Ready</small>':''}))}<p>${wait(w)}</p><button data-a="seen">Everyone’s seen it</button>`}
-        else if(P==='clue'){const t=S.turns[S.at],p=by(t);mid=`${cat}<h1>${esc(nm(t))}, give a clue</h1><p>${p?.on?'Type one word on your phone. Not too obvious!':'Their phone is asleep. Wake it up, or skip them.'}</p>${line(i=>({now:i===t}))}<button data-a="pass">Skip this turn</button>`}
-        else if(P==='talk')mid=`${cat}<h1>Who’s bluffing?</h1>${ui.clk()}${line()}<button class="go" data-a="vote">Vote now</button>`;
-        else if(P==='vote')mid=`${cat}<h1>Vote on your phone</h1>${line(i=>({x:S.votes[i]?'<small>Voted</small>':''}))}<p>${wait(S.order.filter(i=>!S.votes[i]))}</p><button data-a="count">Count the votes now</button>`;
-        else if(P==='guess')mid=`${cat}<h1>${esc(nm(S.odd))} was the odd one out!</h1><p>One last chance: guess the secret word for 2 points.</p>${line(i=>({odd:i===S.odd}))}<button data-a="noguess">Skip the guess</button>`;
+          <div class="set">${ui.own('Add your own word pairs, one pair per line','Grandma’s house, Lake house')}</div>
+          <button class="go" data-a="begin" ${n<3?'disabled':''}>${n<3?`Needs ${3-n} more player${n===2?'':'s'}`:'Start game'}</button>${n>2&&lead()?`<p>${esc(lead().name)} can also start the game from their phone.</p>`:''}</div></div></div>`}
+        const P=S.phase;let mid='';
+        if(P==='peek'){const w=S.order.filter(i=>!S.ready.includes(i));mid=`<h1>Check your phone</h1><p>Keep your screen to yourself. One of you has a different word, and it might be you.</p>${line(i=>({x:S.ready.includes(i)?'<small>Ready</small>':''}))}<p>${wait(w)}</p><button data-a="seen">Everyone’s seen it</button>`}
+        else if(P==='clue'){const t=S.turns[S.at],p=by(t);mid=`<h1>${esc(nm(t))}, give a clue</h1><p>${p?.on?S.lap>1?`Clue round ${S.lap}. Type a new word on your phone.`:'Type one word on your phone. Not too obvious!':'Their phone is asleep. Wake it up, or skip them.'}</p>${line(i=>({now:i===t}))}<button data-a="pass">Skip this turn</button>`}
+        else if(P==='talk')mid=`<h1>Who’s the odd one out?</h1>${ui.clk()}${line(i=>({x:S.pick[i]?`<small>${S.pick[i]==='out'?'Vote now':'More clues'}</small>`:''}))}<p>${S.lap<LAPS?'Choose on your phones: vote someone out, or go around again.':'That was the last round of clues. Time to vote!'}</p><div class="bar"><button class="go" data-a="vote">Vote someone out</button>${S.lap<LAPS?'<button data-a="more">Another round of clues</button>':''}</div>`;
+        else if(P==='vote')mid=`<h1>Vote on your phone</h1>${line(i=>({x:S.votes[i]?'<small>Voted</small>':''}))}<p>${wait(S.order.filter(i=>!S.votes[i]))}</p><button data-a="count">Count the votes now</button>`;
         else if(P==='result'){const v=i=>Object.keys(S.votes).filter(k=>S.votes[k]===i).map(nm);
-          mid=`<p>The word was</p><h1>${esc(S.word)}</h1><h2 style="font-size:clamp(20px,2.1vw,40px)">${S.caught?S.guess===S.word?`${esc(nm(S.odd))} got caught, but guessed it!`:`${esc(nm(S.odd))} got caught${S.guess?` and guessed ${esc(S.guess)}`:''}.`:`${esc(nm(S.odd))} got away with it!`}</h2>
+          mid=`<p>Everyone had <b>${esc(S.word)}</b>, but ${esc(nm(S.odd))} had</p><h1>${esc(S.alt)}</h1><h2 style="font-size:clamp(20px,2.1vw,40px)">${esc(nm(S.odd))} ${S.caught?'got caught!':'got away with it!'}</h2>
           ${line(i=>({odd:i===S.odd,x:`${v(i).length?`<small>Votes: ${esc(v(i).join(', '))}</small>`:''}<div class="fix"><button data-sc="${esc(i)}|-1" aria-label="Take a point from ${esc(nm(i))}">–</button>${by(i)?.score??0}${S.gain[i]?` (+${S.gain[i]})`:''}<button data-sc="${esc(i)}|1" aria-label="Give ${esc(nm(i))} a point">+</button></div>`}))}<button class="go" data-a="next">${S.r+1>=S.set.rounds?'See who won':'Next round'}</button>`}
         else{const r=rank(),w=r.filter(p=>p.score===r[0]?.score);mid=`<h1>${esc(names(w.map(p=>p.name)))} ${w.length>1?'tie!':'wins!'}</h1><div class="line ${r.length>7?'many':''}">${r.map(p=>`<div class="peg">${sock(w.includes(p))}<b>${esc(p.name)}</b><span class="say">${p.score}</span></div>`).join('')}</div><div class="bar"><button class="go" data-a="begin">Play again</button><button data-a="lobby">Back to the start</button></div>`}
         return`<div class="tv"><div class="head"><b>${P==='over'?'Final score':`Round ${S.r+1} of ${S.set.rounds}`} · Join with ${esc(S.code)}</b>${ui.util()}</div><div class="mid">${mid}</div></div>`;
@@ -2491,22 +2502,23 @@ const G={key:'ooo',pre:'odd-one-out-party-v1-',topic:'oddoneout/v1/',name:'Odd O
   phone({send,redraw}){
     let draft='';
     const page=(h,p,x='')=>`<div class="ph"><div class="ctr"><h1>${h}</h1><p>${p}</p></div>${x}</div>`;
-    const role=s=>`<p class="mini">${s.odd?`<b>You’re the odd one out</b>${s.cat?` · ${esc(s.cat)}`:''}`:`Secret word: <b>${esc(s.word)}</b>`}</p>`;
-    const list=s=>s.clues.length?`<div class="list">${s.clues.map(c=>`<div><b>${esc(c[0])}</b><span>${esc(c[1])}</span></div>`).join('')}</div>`:'';
+    const role=s=>`<p class="mini">Your word: <b>${esc(s.word)}</b></p>`;
+    const go=(s,l)=>s.lead?`<button class="go" data-m="begin" ${s.count<3?'disabled':''}>${l}</button>`:'';
+    const list=s=>{const by={};for(const[n,w]of s.clues)(by[n]??=[]).push(w);return s.clues.length?`<div class="list">${Object.entries(by).map(([n,w])=>`<div><b>${esc(n)}</b><span>${esc(w.join(', '))}</span></div>`).join('')}</div>`:''};
     const P={err:'',fresh(){draft=''},
       screen(s){
-        if(s.phase==='lobby')return page(`You’re in, ${esc(s.you)}!`,`${s.count} ${s.count===1?'player':'players'} so far. The game starts from the TV.`);
-        if(s.phase==='over')return page(s.win.includes(s.you)?s.win.length>1?'You tied for first!':'You win!':`${esc(names(s.win))} ${s.win.length>1?'tie!':'wins!'}`,`You finished with ${s.score}.`);
-        if(s.phase==='result')return page(s.odd?s.caught?s.gain?'Caught, but you guessed it!':'You got caught':'You got away with it!':s.caught?`It was ${esc(s.oddName)}!`:`${esc(s.oddName)} got away with it`,`The word was <b>${esc(s.word)}</b>.<br>${s.sit?'You’re in from the next round.':`${s.gain?`+${s.gain} this round. `:''}You have ${s.score}.`}`,`<button class="go" data-m="next">${s.last?'See who won':'Next round'}</button>`);
+        if(s.phase==='lobby')return page(`You’re in, ${esc(s.you)}!`,`${s.count} ${s.count===1?'player':'players'} so far. ${s.lead?'Start the game when everyone’s in.':`${esc(s.starter)} can start the game.`}`,go(s,s.count<3?`Needs ${3-s.count} more player${s.count===2?'':'s'}`:'Start game'));
+        if(s.phase==='over')return page(s.win.includes(s.you)?s.win.length>1?'You tied for first!':'You win!':`${esc(names(s.win))} ${s.win.length>1?'tie!':'wins!'}`,`You finished with ${s.score}.`,go(s,'Play again'));
+        if(s.phase==='result')return page(s.odd?s.caught?'You were the odd one out, and they got you!':'You were the odd one out, and you got away!':s.caught?`It was ${esc(s.oddName)}!`:`${esc(s.oddName)} got away with it`,`Everyone had <b>${esc(s.real)}</b>. ${s.odd?'You':esc(s.oddName)} had <b>${esc(s.alt)}</b>.<br>${s.sit?'You’re in from the next round.':`${s.gain?`+${s.gain} this round. `:''}You have ${s.score}.`}`,`<button class="go" data-m="next">${s.last?'See who won':'Next round'}</button>`);
         if(s.sit)return page('Hang tight','You’ll join in when the next round starts.');
-        if(s.phase==='peek')return`<div class="ph"><h1>Keep this secret</h1><div class="tag"><p>${s.cat?esc(s.cat):s.odd?'No hints for you':''}</p><h2>${s.odd?'You’re the odd one out':esc(s.word)}</h2><p>${s.odd?'You don’t have the word. Blend in!':'One player doesn’t have this word.'}</p></div><div style="flex:1"></div><button class="go" data-m="ready" ${s.ready?'disabled':''}>${s.ready?'Waiting for everyone':'Got it'}</button></div>`;
-        if(s.phase==='clue')return s.me?`<form class="ph">${role(s)}<h1>Your turn!</h1><p>${s.odd?'Fake it. Give one word that fits in with the others.':'Give one word that shows you know it, without giving it away.'}</p><input id="w" aria-label="Your clue" placeholder="One word" maxlength="24" autocomplete="off" value="${esc(draft)}"><p class="err" role="alert">${esc(P.err)}</p><button class="go" type="submit">Send clue</button>${list(s)}</form>`
+        if(s.phase==='peek')return`<div class="ph"><h1>Keep this secret</h1><div class="tag"><p>Your word is</p><h2>${esc(s.word)}</h2><p>One of you has a different word. It could be you!</p></div><div style="flex:1"></div><button class="go" data-m="ready" ${s.ready?'disabled':''}>${s.ready?'Waiting for everyone':'Got it'}</button></div>`;
+        if(s.phase==='clue')return s.me?`<form class="ph">${role(s)}<h1>Your turn!</h1><p>${s.lap>1?'Give a new one-word clue.':'Give a one-word clue that isn’t too obvious.'}</p><input id="w" aria-label="Your clue" placeholder="One word" maxlength="24" autocomplete="off" value="${esc(draft)}"><p class="err" role="alert">${esc(P.err)}</p><button class="go" type="submit">Send clue</button>${list(s)}</form>`
           :`<div class="ph">${role(s)}<h1>${esc(s.who)} is up</h1>${list(s)||'<p>First clue coming up.</p>'}</div>`;
-        if(s.phase==='talk')return`<div class="ph">${role(s)}<div class="row"><h1>Talk it out</h1><span class="big clock" id="clk"></span></div><p>${s.odd?'Throw them off. Blame someone!':'Whose clue doesn’t fit?'}</p>${list(s)}</div>`;
-        if(s.phase==='vote')return`<div class="ph">${role(s)}<h1>Who’s bluffing?</h1>${s.pick.map(([i,n,c])=>`<button class="pick" data-v="${esc(i)}" aria-pressed="${s.vote===i}">${esc(n)}<span>${esc(c)}</span></button>`).join('')}<p>${s.vote?'Vote’s in. You can change it until everyone has voted.':''}</p></div>`;
-        return s.odd?`<div class="ph"><h1>They got you!</h1><p>Pick the secret word for 2 points.</p><div class="grid2">${s.opts.map(w=>`<button data-g="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>`:page(`${esc(s.oddName)} was the odd one out!`,'They get one guess at the word. Don’t say it!');
+        if(s.phase==='talk')return`<div class="ph">${role(s)}<div class="row"><h1>Talk it out</h1><span class="big clock" id="clk"></span></div><p>Whose clue doesn’t fit? It might be yours.</p><button class="pick" data-m="out" aria-pressed="${s.choice==='out'}">Vote someone out<span>${s.tally[0]||''}</span></button>${s.canMore?`<button class="pick" data-m="more" aria-pressed="${s.choice==='more'}">Another round of clues<span>${s.tally[1]||''}</span></button>`:''}${list(s)}</div>`;
+        if(s.phase==='vote')return`<div class="ph">${role(s)}<h1>Who’s the odd one?</h1>${s.pick.map(([i,n,c])=>`<button class="pick" data-v="${esc(i)}" aria-pressed="${s.vote===i}">${esc(n)}<span>${esc(c)}</span></button>`).join('')}<p>${s.vote?'Vote’s in. You can change it until everyone has voted.':''}</p></div>`;
+        return page('One second…','');
       },
-      click(d,s){if(d.v)send({t:'vote',id:d.v});else if(d.g)send({t:'guess',w:d.g});else if(d.m)send({t:d.m})},
+      click(d,s){if(d.v)send({t:'vote',id:d.v});else if(d.m)send({t:d.m})},
       input(t){if(t.id==='w')draft=t.value;if(P.err){P.err='';$('.err').textContent=''}},
       submit(){const w=draft.trim();if(!w){P.err='Type a clue first.';return redraw()}send({t:'clue',w})}
     };return P;
