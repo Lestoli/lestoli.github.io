@@ -47,6 +47,7 @@ form.find{display:flex;gap:8px;flex:1 1 280px;max-width:460px}form.find input{fl
 .log li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .log time{color:var(--mute);font-size:14px;padding-top:2px}
 .log .top1{margin-top:3px;color:var(--gold);font-weight:600;font-size:14px}
+.log .new1{display:inline-block;margin-top:6px;background:var(--clear);color:var(--dark);font-weight:700;font-size:14px;padding:1px 8px;border-radius:2px}
 .log .lv{font-weight:700;color:var(--ink)}.log .v{font-weight:700;color:var(--clear)}.log .first .v{color:var(--gold)}
 /* tiles */
 .key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mute);margin:14px 0 0}

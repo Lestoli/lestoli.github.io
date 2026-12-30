@@ -24,7 +24,7 @@ let marks = store.get('marks', {}), briefs = store.get('briefs', {}), shared = {
 
 const RETIRED = { 1002: 'Trivia (old version)' };
 const RANKED0 = d => Object.values(d.players);
-let OLD = [], D, EV = [], ST = {}, GAMES = [], G = new Map(), LEVELS = 0, RANKED = [], loadErr = '', shown = 60, logQ = '', logTop = false, badgeQ = '';
+let OLD = [], D, EV = [], ST = {}, GAMES = [], G = new Map(), LEVELS = 0, RANKED = [], loadErr = '', shown = 60, logQ = '', logTop = '0', badgeQ = '';
 let edit = null, frame = 0, color = 'b', timer = 0;
 
 /* ---------- data ---------- */
@@ -82,20 +82,22 @@ const finder = (id, ph, label) => `<form class="find" data-find="${id}"><input i
 /* ---------- log ---------- */
 function vLog() {
   const q = logQ.trim().toLowerCase();
-  const list = EV.filter(e => (!logTop || e.top) && (!q || e.u.toLowerCase().includes(q) || gName(e.g).toLowerCase().includes(q)));
+  const list = EV.filter(e => (logTop === '0' || (logTop === '1' ? e.top : !e.p)) && (!q || e.u.toLowerCase().includes(q) || gName(e.g).toLowerCase().includes(q)));
   const seen = new Map(); for (const e of EV) { const s = seen.get(e.u); if (s) s.n++; else seen.set(e.u, { t: e.t, n: 1 }); }
   let last = '', out = '';
   for (const e of list.slice(0, shown)) {
     const d = day(e.t);
     if (d !== last) { out += (last ? '</ol>' : '') + `<h2 class="day">${d}</h2><ol class="log">`; last = d; }
-    out += `<li class="${e.top ? 'first' : ''}"><time datetime="${new Date(e.t).toISOString()}">${clock(e.t)}</time><div><button class="who" data-player="${esc(e.u)}">${esc(e.u)}</button> has achieved a new high score in <span class="lv">${esc(gName(e.g))} ${e.l + 1}</span> of <span class="v">${num(e.v)}</span>, ${e.p ? `previous best was ${num(e.p)}` : 'their first clear of this level'}` +
+    out += `<li class="${e.top ? 'first' : ''}"><time datetime="${new Date(e.t).toISOString()}">${clock(e.t)}</time><div><button class="who" data-player="${esc(e.u)}">${esc(e.u)}</button> ` + (e.p
+        ? `has achieved a new high score in <span class="lv">${esc(gName(e.g))} ${e.l + 1}</span> of <span class="v">${num(e.v)}</span>, previous best was ${num(e.p)}`
+        : `beat <span class="lv">${esc(gName(e.g))} ${e.l + 1}</span> for the first time with a score of <span class="v">${num(e.v)}</span><p class="new1">First clear</p>`) +
       (e.top ? `<p class="top1">Katy #1${e.r ? (e.v > e.r ? `, beating ${num(e.r)}` : ', tying the record') : ''}</p>` : '') + `</div></li>`;
   }
   if (last) out += '</ol>';
   main.innerHTML = `<h1>Who's been playing</h1>
   <p class="mute">Last checked <span id="checked">${ago(ST.checked)}</span>. Watching ${plural(RANKED.length, 'player')} since ${day(D.since)}, ${clock(D.since)}.</p>
   ${seen.size ? `<div class="recent">${[...seen].slice(0, 15).map(([u, s]) => `<button data-player="${esc(u)}"><b>${esc(u)}</b><span>${ago(s.t)}, ${plural(s.n, 'score')}</span></button>`).join('')}</div>` : ''}
-  <div class="row gap"><input id="logq" value="${esc(logQ)}" placeholder="Filter by player or game" aria-label="Filter by player or game">${seg('logtop', logTop ? '1' : '0', [['0', 'All scores'], ['1', 'Katy #1s only']])}</div>
+  <div class="row gap"><input id="logq" value="${esc(logQ)}" placeholder="Filter by player or game" aria-label="Filter by player or game">${seg('logtop', logTop, [['0', 'All'], ['2', 'First clears'], ['1', 'Katy #1s']])}</div>
   <div id="logout">${out || `<p class="empty">${EV.length ? 'No scores match that filter.' : 'No new scores yet. The first check saved everyone\'s current bests, so anything beaten from now on appears here.'}</p>`}
   ${list.length > shown ? `<button class="btn sub gap" data-act="more">Show older scores</button>` : ''}</div>`;
 }
@@ -293,7 +295,7 @@ document.addEventListener('click', e => {
   else if (d.player !== undefined) { ui.player = d.player; saveUi(); go('player'); }
   else if (d.lv) { const [g, l] = d.lv.split(':').map(Number); levelSheet(g, l); }
   else if (d.brief) { const [g, l] = d.brief.split(':').map(Number); edit = null; ui.lg = g; ui.ll = l; frame = 0; saveUi(); sheet.close(); go('levels'); }
-  else if (d.seg) { if (d.seg === 'logtop') { logTop = d.v === '1'; shown = 60; } else { ui[d.seg] = d.v; saveUi(); } draw(); }
+  else if (d.seg) { if (d.seg === 'logtop') { logTop = d.v; shown = 60; } else { ui[d.seg] = d.v; saveUi(); } draw(); }
   else if (d.drop) { ui.group = ui.group.filter(n => n !== d.drop); saveUi(); vCompare(); }
   else if (d.tick) mark(d.tick, 'y'); else if (d.work) mark(d.work, 'w');
   else if (d.go) { ui.ll = +d.go; frame = 0; saveUi(); vLevels(); }
