@@ -1,0 +1,26 @@
+name: Katy scores
+on:
+  schedule:
+    - cron: '*/5 13-23,0-6 * * *'   # every 5 minutes, about 8 AM to 1 AM in Katy
+    - cron: '23 7-12 * * *'         # hourly overnight
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: katy-scores
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check scores and save
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/katy-save.sh
+      - name: Keep the schedule switched on
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/katy-scores.yml/enable" || true

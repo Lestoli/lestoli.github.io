@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Katy score board</title>
+<meta name="claude:search" content="An unofficial fan tracker for Activate Katy. It logs new high scores, shows every cleared and missing level for a player, compares groups to find levels to work on together, tracks badges, and holds level briefings with a paintable floor grid. Dark navy, lit floor tiles.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1026">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="#log"><i></i><i></i><i></i><i></i><b>Katy score board</b></a>
+  <nav id="nav" aria-label="Sections">
+    <a href="#log"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Log</a>
+    <a href="#player"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>Player</a>
+    <a href="#compare"><svg viewBox="0 0 24 24"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg>Compare</a>
+    <a href="#badges"><svg viewBox="0 0 24 24"><path d="M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7z"/><path d="M9 12l2 2 4-4"/></svg>Badges</a>
+    <a href="#levels"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16"/></svg>Levels</a>
+  </nav>
+</div></header>
+<main id="main"><p class="empty">Loading Katy scores…</p></main>
+<footer><p>Unofficial fan site, not connected to Activate Games. Scores come from Activate's public player profiles. Badge marks and briefings you add are saved on this device.</p>
+<button id="move" class="link">Move my badges and briefings to another device</button></footer>
+<dialog id="sheet" aria-label="Details"><div id="sheetIn"></div></dialog>
+<datalist id="names"></datalist>
+<script src="app.js"></script>
+</body>
+</html>
