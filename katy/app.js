@@ -234,10 +234,12 @@ function levelSheet(g, l) {
   const tab = location.hash.slice(1), game = G.get(g), r = rec(g, l);
   const focus = tab === 'compare' ? ui.group.map(P).filter(Boolean) : tab === 'player' && P(ui.player) ? [P(ui.player)] : [];
   const top = RANKED.filter(p => at(p, g, l)).sort((a, b) => at(b, g, l) - at(a, g, l));
+  // Teammates share a score, so players on the same score share one place.
+  const tiers = []; for (const p of top) { const v = at(p, g, l), t = tiers[tiers.length - 1]; if (t && t.v === v) t.ps.push(p); else tiers.push({ v, ps: [p] }); }
   const line = p => { const v = at(p, g, l); return `<tr><td>${esc(p.n)}${v && v < r ? `<br><span class="mute small">${num(r - v)} behind #1</span>` : ''}</td><td class="${isGold(p, g, l) ? 'gold' : ''}">${v ? num(v) : 'Missing'}</td></tr>`; };
   openSheet(`<div class="sheethead"><div><h2>${esc(game.n)} ${l + 1}</h2><p class="mute">${esc(roomName(game.r))}</p></div><button class="x" data-act="close" aria-label="Close">×</button></div>
   <table><tbody>${focus.map(line).join('')}<tr><td>Katy #1${r && !top.some(p => isGold(p, g, l)) ? '<br><span class="mute small">Held by someone outside the tracked players</span>' : ''}</td><td class="gold">${r ? num(r) : 'No clear yet'}</td></tr></tbody></table>
-  <h3 class="gap">Best tracked scores</h3><table><tbody>${top.slice(0, 5).map((p, i) => `<tr><td>${i + 1}. ${esc(p.n)}</td><td class="${isGold(p, g, l) ? 'gold' : ''}">${num(at(p, g, l))}</td></tr>`).join('') || '<tr><td class="mute">Nobody tracked has cleared this yet</td></tr>'}</tbody></table>
+  <h3 class="gap">Best tracked scores</h3><table class="ranks"><tbody>${tiers.slice(0, 5).map((t, i) => `<tr><td><b>#${i + 1}</b>${t.ps.length > 1 ? ` <span class="mute small">${t.ps.length} tied</span>` : ''}<br>${t.ps.map(p => esc(p.n)).join(', ')}</td><td class="${t.v >= r ? 'gold' : ''}">${num(t.v)}${i ? `<br><span class="mute small">${num(tiers[0].v - t.v)} behind</span>` : ''}</td></tr>`).join('') || '<tr><td class="mute">Nobody tracked has cleared this yet</td></tr>'}</tbody></table>
   <p class="mute small">${top.length} of ${RANKED.length} tracked players have cleared it.</p>
   ${tab === 'levels' || game.t === 9 ? '' : `<button class="btn gap" data-brief="${g}:${l}">${getB(g + ':' + l) ? 'Open level briefing' : 'Add level briefing'}</button>`}`);
 }

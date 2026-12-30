@@ -97,6 +97,7 @@ dialog::backdrop{background:#04081acc}
 .sheethead{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:12px}
 .x{background:none;border:0;width:44px;height:44px;margin:-8px -10px 0 0;font-size:26px;line-height:1;flex:none}
 table{border-collapse:collapse;width:100%}td{padding:9px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:700;white-space:nowrap;padding-left:12px}
+td{vertical-align:top}td .small{font-weight:400}
 td.gold{color:var(--gold)}
 /* briefing */
 .brief{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:30px;margin-top:20px;align-items:start}
